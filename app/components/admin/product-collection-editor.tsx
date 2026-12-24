@@ -56,7 +56,7 @@ export function CollectionEditor({ id, draft: initial, liveHandle, products, fet
       />
       <ErrorSummary errors={errors} />
       <form
-        className="mt-4 grid items-start gap-4 pb-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+        className="mt-4 grid grid-cols-1 items-start gap-4 pb-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();

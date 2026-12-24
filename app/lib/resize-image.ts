@@ -1,7 +1,7 @@
 /** Shrinks a photo in the browser before upload, so a phone can send it quickly. */
 export type ResizedImage = { blob: Blob; width: number; height: number };
 
-const LONGEST_SIDE = 1800;
+const LONGEST_SIDE = 1600;
 const QUALITY = 0.82;
 
 const toBlob = (canvas: HTMLCanvasElement, type: string) =>

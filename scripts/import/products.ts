@@ -206,8 +206,11 @@ run(async () => {
   const target = values["dry-run"] ? null : connect(values.env, values.yes);
 
   const origin = values["collections-from"];
-  const live = origin ? await collectionsFromShop(origin, warnings) : [];
-  const collections = mergeCollections(products, live);
+  // Read last, because Shopify can ask for a minute's wait between collections.
+  const readCollections = async () => {
+    if (origin) console.log("  Reading collections from the old shop, up to a minute each");
+    return mergeCollections(products, origin ? await collectionsFromShop(origin, warnings) : []);
+  };
 
   const counts: Counts = {
     productsCreated: 0,
@@ -220,6 +223,7 @@ run(async () => {
   };
 
   if (!target) {
+    const collections = await readCollections();
     console.log("\nDry run: nothing was written.");
     console.table({
       products: products.length,
@@ -250,7 +254,7 @@ run(async () => {
     }
     if (jobs.length) console.log(`  Copying ${jobs.length} images`);
     await pool(jobs, 4, (job) => copyProductImage(db, job, counts, warnings));
-    const collectionCount = await saveCollections(db, collections, productIds);
+    const collectionCount = await saveCollections(db, await readCollections(), productIds);
 
     console.log("\nImport finished.");
     console.table({ ...counts, collections: collectionCount });

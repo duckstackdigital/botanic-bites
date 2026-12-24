@@ -46,7 +46,7 @@ const IMAGE_TYPES: Record<string, string> = {
 /** Asks the CDN for a web-sized copy; Accept makes Shopify convert .heic originals. */
 export function sizedImageUrl(src: string): string {
   const url = new URL(src.startsWith("//") ? `https:${src}` : src);
-  url.searchParams.set("width", "1800");
+  url.searchParams.set("width", "1200");
   return url.href;
 }
 

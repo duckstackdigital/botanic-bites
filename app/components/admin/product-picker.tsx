@@ -37,7 +37,7 @@ export function ProductPicker({ items, value, onChange, noun = "product", reorde
   };
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {selected.length === 0 ? (
         <p className="text-muted-foreground text-sm">No {noun}s chosen yet.</p>
       ) : (

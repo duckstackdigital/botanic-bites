@@ -78,7 +78,8 @@ export function summarise(draft: DiscountDraft, collections: string[], products:
   const off = draft.isActive ? "" : " Currently switched off.";
   if (!draft.automatic && !draft.code) return `${rule}, with a code.${off}`;
   const how = draft.automatic ? "Applies by itself" : `With code ${draft.code}`;
-  return `${how}: ${rule.charAt(0).toLowerCase()}${rule.slice(1)}.${off}`;
+  // Only the words are lowered after the colon: "R50" must keep its capital.
+  return `${how}: ${rule.replace(/^(A|An|Free) /, (word) => word.toLowerCase())}.${off}`;
 }
 
 /** A short random code without characters that are easy to misread. */

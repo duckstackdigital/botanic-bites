@@ -60,7 +60,7 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
         {summary}
       </p>
       <form
-        className="grid items-start gap-4 pb-4 lg:grid-cols-2"
+        className="grid grid-cols-1 items-start gap-4 pb-4 lg:grid-cols-2"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();

@@ -67,7 +67,7 @@ export function ProductEditor({ id, draft: initial, fetcher, saved, ...lookups }
       <ErrorSummary errors={errors} />
 
       <form
-        className="mt-4 grid items-start gap-4 pb-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+        className="mt-4 grid grid-cols-1 items-start gap-4 pb-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         // Saving is only ever a deliberate tap: the keyboard's enter key must not save a half-typed product.
         onSubmit={(event) => event.preventDefault()}
         noValidate

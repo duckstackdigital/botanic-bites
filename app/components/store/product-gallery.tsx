@@ -52,14 +52,14 @@ export function ProductGallery({ images, title, handle, variantId }: Props) {
                   alt={image.alt || title}
                   handle={handle}
                   sizes="100vw"
-                  className="aspect-[3/4] max-h-[65svh] w-full sm:rounded-lg"
+                  className="aspect-[3/4] max-h-[58svh] w-full sm:rounded-lg"
                 />
               ) : (
                 <StoredImage
                   path={image.path}
                   alt={image.alt || `${title}, photo ${index + 1}`}
                   sizes="100vw"
-                  className="aspect-[3/4] max-h-[65svh] w-full max-sm:outline-0 sm:rounded-lg"
+                  className="aspect-[3/4] max-h-[58svh] w-full max-sm:outline-0 sm:rounded-lg"
                 />
               )}
             </li>
