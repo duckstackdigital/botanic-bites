@@ -95,7 +95,8 @@ The sender address is `EMAIL_FROM` in `cloudflare.config.ts`.
 Notes:
 
 - `--collections-from` reads which plants are in which collection from your live shop, because the export does
-  not include collections. If the shop refuses those requests, the product **Type** is used instead.
+  not include collections. If the shop refuses those requests, the product's **Type** or name is used instead, such as
+  "Venus Flytrap" or "Sarracenia". Bundles and unusual plants may need placing by hand in **Admin > Collections**.
 - Shopify may leave stock quantities out of this file, for example when you have more than one location. The
   importer warns you; set stock in **Admin > Inventory**.
 - Reading the collections is slow: Shopify can ask for a minute's wait between pages. Products are saved first, so

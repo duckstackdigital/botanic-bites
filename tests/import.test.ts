@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { collectionsFromProducts, mergeCollections } from "../scripts/import/collections";
 import { divContents, parseAtom, parsePolicy, prepareBody } from "../scripts/import/shopify-content";
 import { parseCustomersCsv, provinceName } from "../scripts/import/shopify-customers";
 import { parseProductsCsv } from "../scripts/import/shopify-products";
@@ -165,5 +166,45 @@ describe("shop content", () => {
     expect(prepareBody(html, "https://www.shop.co.za")).toBe(
       '<a href="/care-guides/x">a</a><a href="/products/y">b</a><a href="https://other.com/blogs/news">c</a>',
     );
+  });
+});
+
+describe("collections", () => {
+  const product = (title: string, type = "") => {
+    const [parsed] = parseProductsCsv(CLASSIC).products;
+    return { ...(parsed as NonNullable<typeof parsed>), handle: title.toLowerCase(), title, type };
+  };
+  const placed = (...titles: string[]) =>
+    collectionsFromProducts(titles.map((title) => product(title))).map(({ handle }) => handle);
+
+  it("reads the plant from its name when there is no Type", () => {
+    expect(placed("Sarracenia Leucophylla", "S. Maroon", "Trumpet Pitcher-S.Voldemort")).toEqual([
+      "trumpet-pitcher-plants",
+    ]);
+    expect(placed('Venus Flytrap "Jaws"', "N. Khasiana", "Standard Carnivorous Plant Mix")).toEqual([
+      "venus-flytraps",
+      "tropical-pitcher-plants",
+      "substrates",
+    ]);
+    expect(placed("Cape Classics Pack", "D. Pulchella x Ommissa")).toEqual([]);
+  });
+
+  it("uses the Type when there is one", () => {
+    expect(collectionsFromProducts([product("Sarracenia seeds", "Seeds")])).toMatchObject([{ handle: "seeds" }]);
+  });
+
+  it("fills a collection the live shop would not read, and keeps the ones it did", () => {
+    const live = (handle: string, products: string[]) => ({
+      handle,
+      title: handle,
+      descriptionHtml: "",
+      position: 0,
+      products,
+    });
+    const merged = mergeCollections(
+      [product("S. Maroon"), product("D. Binata")],
+      [live("trumpet-pitcher-plants", []), live("temperate-sundews", ["d. binata"])],
+    );
+    expect(merged.map(({ products }) => products)).toEqual([["s. maroon"], ["d. binata"]]);
   });
 });

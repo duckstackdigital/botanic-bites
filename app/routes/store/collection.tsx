@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { data, Form, Link, useRouteLoaderData, useSubmit } from "react-router";
+import { data, Form, Link, redirect, useRouteLoaderData, useSubmit } from "react-router";
 import { CATALOG_COLUMNS, type CatalogCard } from "~/components/store/catalog.server";
 import { DraftBanner } from "~/components/store/draft-banner";
 import { isAllCollection } from "~/components/store/matching";
@@ -86,6 +86,8 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   ]);
   if (found.error) throw new Error(found.error.message);
   const collection = found.data;
+  // An old shop address that the care guides still link to.
+  if (!collection && handle === "carnivorous-plants") throw redirect("/collections/shop-all", 301);
   if (!collection && !isAllCollection(handle)) throw data(null, { status: 404 });
 
   const title = collection?.title ?? "Shop all";
