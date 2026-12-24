@@ -1,4 +1,40 @@
-// STUB
+import { data, redirect } from "react-router";
+import { z } from "zod";
+import { TOO_MANY, withinFormLimit } from "~/components/store/form-guard.server";
+import { cloudflareContext } from "~/lib/context.server";
+import { parseForm } from "~/lib/forms.server";
+import { createServiceClient } from "~/lib/supabase.server";
+import type { Route } from "./+types/stock-alert";
+
+const schema = z.object({
+  variantId: z.uuid("Choose an option first."),
+  email: z.string().trim().max(254).pipe(z.email("Enter a valid email address.")),
+  company: z.string().optional(),
+});
+
+export type StockAlertResult = { ok: boolean; message: string };
+
+const DONE: StockAlertResult = { ok: true, message: "We'll email you when it's back." };
+const fail = (message: string, status: number) => data<StockAlertResult>({ ok: false, message }, { status });
+
 export function loader() {
-  return new Response("Not built yet", { status: 501 });
+  return redirect("/");
+}
+
+export async function action({ request, context }: Route.ActionArgs) {
+  const { env } = context.get(cloudflareContext);
+  const form = parseForm(schema, await request.formData());
+  if (!form.ok) return fail(Object.values(form.errors)[0] ?? "Check the form and try again.", 400);
+  if (form.data.company) return data(DONE);
+  if (!(await withinFormLimit(env, request))) return fail(TOO_MANY, 429);
+
+  const { error } = await createServiceClient(env)
+    .from("stock_alerts")
+    .insert({ variant_id: form.data.variantId, email: form.data.email });
+  // 23505: this address is already waiting for this plant, which is what they asked for.
+  if (error && error.code !== "23505") {
+    console.error("stock alert failed", error.message);
+    return fail("We couldn't save that. Please try again.", 500);
+  }
+  return data(DONE);
 }

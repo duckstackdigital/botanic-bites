@@ -67,12 +67,19 @@ export function ProductCard({ product, priority }: { product: ProductCardData; p
 }
 
 /** Two columns on phones, up to four on wide screens. */
-export function ProductGrid({ products }: { products: ProductCardData[] }) {
+export function ProductGrid({
+  products,
+  eagerCount = 2,
+}: {
+  products: ProductCardData[];
+  /** Images loaded straight away. Pass 0 when the grid starts below the fold. */
+  eagerCount?: number;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-y-10">
       {products.map((product, index) => (
         <li key={product.handle}>
-          <ProductCard product={product} priority={index < 2} />
+          <ProductCard product={product} priority={index < eagerCount} />
         </li>
       ))}
     </ul>

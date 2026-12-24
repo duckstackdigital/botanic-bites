@@ -1,0 +1,68 @@
+import { FormField } from "~/components/form-field";
+import { useRootData } from "~/hooks/use-root-data";
+import { slugify } from "~/lib/format";
+import { Section } from "./product-fields";
+
+type Props = {
+  /** URL path in front of the handle, e.g. "/products/". */
+  prefix: string;
+  title: string;
+  handle: string;
+  seoTitle: string;
+  seoDescription: string;
+  /** Used in the preview while the SEO description is empty. */
+  fallbackDescription?: string;
+  errors?: Record<string, string>;
+  onHandle: (value: string) => void;
+  onSeoTitle: (value: string) => void;
+  onSeoDescription: (value: string) => void;
+};
+
+const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+export function SeoFields(props: Props) {
+  const { siteUrl } = useRootData();
+  const description = props.seoDescription || plain(props.fallbackDescription ?? "");
+  return (
+    <Section title="Search engines and link">
+      <div className="rounded-lg border p-3" aria-label="How this looks in search results" role="group">
+        <p className="text-muted-foreground truncate text-sm">
+          {siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+          {props.prefix}
+          {props.handle || "…"}
+        </p>
+        <p className="text-brand truncate text-lg">{props.seoTitle || props.title || "Page title"}</p>
+        {description && <p className="text-muted-foreground line-clamp-2 text-sm">{description}</p>}
+      </div>
+      <FormField
+        label="URL handle"
+        name="handle"
+        value={props.handle}
+        required
+        autoCapitalize="none"
+        autoCorrect="off"
+        error={props.errors?.handle}
+        hint="The last part of the web address. Changing it breaks links to the old one."
+        onChange={(event) => props.onHandle(event.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}
+        onBlur={(event) => props.onHandle(slugify(event.target.value))}
+      />
+      <FormField
+        label="Search title"
+        name="seoTitle"
+        value={props.seoTitle}
+        placeholder={props.title}
+        maxLength={200}
+        onChange={(event) => props.onSeoTitle(event.target.value)}
+      />
+      <FormField
+        label="Search description"
+        name="seoDescription"
+        multiline
+        rows={3}
+        maxLength={400}
+        value={props.seoDescription}
+        onChange={(event) => props.onSeoDescription(event.target.value)}
+      />
+    </Section>
+  );
+}
