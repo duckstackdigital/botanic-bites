@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(60);
+select plan(66);
 
 select set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true);
 
@@ -116,6 +116,19 @@ insert into t select 'order4', pg_temp.checkout(pg_temp.new_cart(0, 2, 'FREEBIE'
 select is((select payment_status from orders where id = pg_temp.oid('order4')), 'paid', 'zero-total orders skip payment');
 do $$ begin perform cancel_order(pg_temp.oid('order4'), 'Test'); end $$;
 select is((select stock_on_hand from product_variants where id = '00000000-0000-0000-0000-0000000000c2'), 5, 'cancelling puts stock back');
+
+-- ---------------------------------------------------------------- held stock and search
+update product_variants set stock_on_hand = 1, stock_reserved = 0 where id = '00000000-0000-0000-0000-0000000000c1';
+insert into t select 'holder', to_jsonb(pg_temp.new_cart(1, 0));
+insert into t select 'rival', to_jsonb(pg_temp.new_cart(1, 0));
+insert into t select 'order6', pg_temp.checkout((select v #>> '{}' from t where k = 'holder')::uuid, 'f@example.com', 33333);
+select is(quote_cart((select v #>> '{}' from t where k = 'holder')::uuid) -> 'issues', '[]'::jsonb, 'the last plant stays available to the cart that holds it');
+select is(quote_cart((select v #>> '{}' from t where k = 'rival')::uuid) -> 'issues' -> 0 ->> 'code', 'sold_out', 'but not to anyone else');
+insert into t select 'order7', pg_temp.checkout((select v #>> '{}' from t where k = 'holder')::uuid, 'f@example.com', 33333);
+select is((select v ->> 'ok' from t where k = 'order7'), 'true', 'and checking out again works');
+select is((select stock_reserved from product_variants where id = '00000000-0000-0000-0000-0000000000c1'), 1, 'holding it only once');
+select is((select handle from closest_products('test flytrp') limit 1), 'test-flytrap', 'search finds near misses');
+select is((select count(*)::integer from closest_products('lawnmower')), 0, 'but not unrelated words');
 
 -- ---------------------------------------------------------------- correcting orders
 update shipping_methods set tracking_url_template = 'https://track.example/{number}' where id = '00000000-0000-0000-0000-0000000000a1';

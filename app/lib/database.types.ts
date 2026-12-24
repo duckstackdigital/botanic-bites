@@ -721,6 +721,35 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"closest_products":
+{ Args: { "p_query": string }; Returns: {
+              "collection_handles": (string)[],
+"compare_at_price_cents": number | null,
+"default_variant_id": string | null,
+"handle": string,
+"hover_image_path": string | null,
+"id": string,
+"image_alt": string | null,
+"image_path": string | null,
+"in_stock": boolean | null,
+"is_featured": boolean,
+"on_sale": boolean | null,
+"price_max_cents": number | null,
+"price_min_cents": number | null,
+"product_type": string,
+"published_at": string | null,
+"search_text": string,
+"tags": (string)[],
+"title": string,
+"units_available": number | null,
+"variant_count": number
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "storefront_products"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "confirm_payment":
 { Args: { "p_amount_cents": number,"p_fee_cents"?: number,"p_order_id": string,"p_provider": string,"p_provider_payment_id": string,"p_raw"?: Json }; Returns: string
                            },
@@ -764,7 +793,7 @@ isOneToOne: false
 { Args: { "p_cart_id": string,"p_province"?: string,"p_shipping_method_id"?: string }; Returns: Json
                            },
 "quote_items":
-{ Args: { "p_discount_code"?: string,"p_email"?: string,"p_items": Json,"p_province"?: string,"p_shipping_method_id"?: string }; Returns: Json
+{ Args: { "p_discount_code"?: string,"p_email"?: string,"p_held_order_id"?: string,"p_items": Json,"p_province"?: string,"p_shipping_method_id"?: string }; Returns: Json
                            },
 "record_refund":
 { Args: { "p_amount_cents": number,"p_order_id": string,"p_reason"?: string,"p_restock"?: boolean }; Returns: undefined

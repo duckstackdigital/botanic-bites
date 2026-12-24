@@ -61,7 +61,11 @@ export async function findOrCreateCart(db: Db, request: Request, env: Env): Prom
  * it. Returns the quantity that ended up in the cart.
  */
 export async function setLineQuantity(db: Db, cartId: string, variantId: string, quantity: number): Promise<number> {
-  const quote = await db.rpc("quote_items", { p_items: [{ variant_id: variantId, quantity: 1 }] });
+  const cart = await db.from("carts").select("pending_order_id").eq("id", cartId).maybeSingle();
+  const quote = await db.rpc("quote_items", {
+    p_items: [{ variant_id: variantId, quantity: 1 }],
+    p_held_order_id: cart.data?.pending_order_id ?? undefined,
+  });
   const line = (must(quote) as unknown as Quote).lines[0];
   const available = line?.purchasable ? line.available : 0;
   const wanted = Math.max(0, Math.min(Math.trunc(quantity) || 0, available, MAX_LINE_QUANTITY));
