@@ -1,0 +1,16 @@
+# Local development:  copy to .dev.vars
+# Live site:          copy to .env.production, fill in the live values, then `npm run deploy`
+
+# Supabase: Project Settings > API Keys (locally: `npx supabase status`)
+SUPABASE_URL=http://127.0.0.1:55321
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
+
+# Payfast: Settings > Integration. These three are Payfast's public sandbox credentials.
+PAYFAST_MERCHANT_ID=10000100
+PAYFAST_MERCHANT_KEY=46f0cd694581a
+PAYFAST_PASSPHRASE=jt7NOE43FZPn
+
+# Resend. While RESEND_API_KEY is "log", emails are printed to the console instead of sent.
+RESEND_API_KEY=log
+RESEND_WEBHOOK_SECRET=whsec_replace_me

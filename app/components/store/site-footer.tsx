@@ -1,0 +1,89 @@
+import { Link } from "react-router";
+import { NewsletterForm } from "~/components/store/newsletter-form";
+import type { PublicSettings } from "~/lib/settings.server";
+
+const HELP = [
+  { to: "/care-guides", label: "Care guides" },
+  { to: "/pages/shipping-pickup-policy", label: "Shipping and pickup" },
+  { to: "/policies/refund-policy", label: "Refunds and returns" },
+  { to: "/pages/contact", label: "Contact" },
+];
+
+export function SiteFooter({
+  settings,
+  collections,
+}: {
+  settings: PublicSettings;
+  collections: { handle: string; title: string }[];
+}) {
+  const social = Object.entries(settings.social_links).filter(([, url]) => url);
+  return (
+    <footer className="bg-primary text-primary-foreground mt-20">
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] lg:py-16">
+        <section className="sm:col-span-2 lg:col-span-1 lg:pr-8">
+          <h2 className="text-xl font-medium">New plants, before they sell out</h2>
+          <p className="mt-2 mb-4 max-w-sm opacity-80">
+            Restocks and care tips by email. Unsubscribe whenever you like.
+          </p>
+          <NewsletterForm />
+        </section>
+        <FooterLinks
+          title="Shop"
+          links={collections.map((c) => ({ to: `/collections/${c.handle}`, label: c.title }))}
+        />
+        <FooterLinks title="Help" links={HELP} />
+        <section className="text-sm">
+          <h2 className="font-sans font-bold">Collect in person</h2>
+          <address className="mt-3 not-italic opacity-80">
+            {settings.pickup_name}
+            <br />
+            {settings.pickup_address}
+          </address>
+          <p className="mt-2 opacity-80">{settings.pickup_hours}</p>
+          {settings.support_email && (
+            <p className="mt-4">
+              <a href={`mailto:${settings.support_email}`} className="underline underline-offset-4">
+                {settings.support_email}
+              </a>
+            </p>
+          )}
+          {social.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-4">
+              {social.map(([name, url]) => (
+                <li key={name}>
+                  <a href={url} rel="noreferrer" target="_blank" className="capitalize underline underline-offset-4">
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <div className="container-page flex flex-wrap gap-x-6 gap-y-2 border-t border-current/15 py-6 text-sm opacity-80">
+        <span>
+          © {new Date().getFullYear()} {settings.store_name}
+        </span>
+        <Link to="/policies/privacy-policy">Privacy</Link>
+        <Link to="/policies/terms-of-service">Terms</Link>
+      </div>
+    </footer>
+  );
+}
+
+function FooterLinks({ title, links }: { title: string; links: { to: string; label: string }[] }) {
+  return (
+    <nav aria-label={title} className="text-sm">
+      <h2 className="font-sans font-bold">{title}</h2>
+      <ul className="mt-2">
+        {links.map((link) => (
+          <li key={link.to}>
+            <Link to={link.to} className="inline-block py-1.5 opacity-80 hover:underline hover:opacity-100">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!build",
+      "!.react-router",
+      "!.wrangler",
+      "!.cloudflare",
+      "!app/lib/database.types.ts",
+      "!app/components/ui",
+      "!supabase/.temp"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": { "rules": { "recommended": true, "security": { "noDangerouslySetInnerHtml": "off" } } }
+}

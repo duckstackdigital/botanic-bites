@@ -1,0 +1,9 @@
+{
+  "name": "Botanic Bites",
+  "short_name": "Botanic Bites",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#f1eeed",
+  "theme_color": "#f1eeed",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

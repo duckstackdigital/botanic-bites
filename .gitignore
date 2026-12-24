@@ -1,0 +1,13 @@
+node_modules/
+build/
+.react-router/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+.env*
+.cloudflare/
+*.tsbuildinfo
+.DS_Store
+coverage/
+# Shopify exports hold customer details
+data/

@@ -1,0 +1,68 @@
+/*
+ * Brand theme. This is the one file to edit when the look changes.
+ *
+ * Every page, shadcn/ui component, admin screen and email reads these values.
+ * Keep colours as 6-digit hex: emails cannot use CSS variables, so the email
+ * templates read the hex values straight out of this file at build time.
+ */
+:root {
+  /* Surfaces */
+  --background: #f1eeed;
+  --foreground: #232825;
+  --card: #ffffff;
+  --card-foreground: #232825;
+  --popover: #ffffff;
+  --popover-foreground: #232825;
+
+  /* Main buttons and dark bands: the shaded green-black of the logo and hero */
+  --primary: #2c332f;
+  --primary-foreground: #f6f4f2;
+
+  /* Quiet buttons and fills */
+  --secondary: #e2ddda;
+  --secondary-foreground: #2c332f;
+  --muted: #e8e4e1;
+  --muted-foreground: #59615c;
+  --accent: #dde5da;
+  --accent-foreground: #2c332f;
+
+  /* Brand green for links, focus rings and selected states */
+  --brand: #3f5f4b;
+  --brand-foreground: #ffffff;
+
+  /* Pitcher purple, saved for sale prices and offers */
+  --highlight: #8a0f7c;
+  --highlight-foreground: #ffffff;
+
+  /* Status */
+  --success: #2f6b46;
+  --warning: #8f5400;
+  --destructive: #b3261e;
+
+  /* Lines */
+  --border: #d8d2ce;
+  --input: #b9b2ad;
+  --ring: #3f5f4b;
+
+  /* Shape */
+  --radius: 0.625rem;
+
+  /* Type */
+  --font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Quattrocento Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Charts (admin dashboard) */
+  --chart-1: #3f5f4b;
+  --chart-2: #8a0f7c;
+  --chart-3: #a4703a;
+
+  /* Admin sidebar */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #232825;
+  --sidebar-primary: #2c332f;
+  --sidebar-primary-foreground: #f6f4f2;
+  --sidebar-accent: #e8e4e1;
+  --sidebar-accent-foreground: #232825;
+  --sidebar-border: #d8d2ce;
+  --sidebar-ring: #3f5f4b;
+}
