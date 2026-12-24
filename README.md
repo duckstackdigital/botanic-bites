@@ -63,6 +63,7 @@ admin and emails all read from it. Keep colours as 6-digit hex values, because e
 | `npm run db:push`                      | Apply new migrations to the linked Supabase project       |
 | `npm run db:types`                     | Regenerate `app/lib/database.types.ts`                    |
 | `npm run admin:grant -- <email>`       | Give someone admin access (`--role owner` or `staff`)     |
+| `npm run db:dev-accounts`              | Create a local test owner and customer to sign in with    |
 | `npm run import:products -- <file>`    | Import a Shopify product export                           |
 | `npm run import:customers -- <file>`   | Import a Shopify customer export                          |
 | `npm run import:content -- <shop url>` | Copy care guides and policies from a Shopify shop         |
