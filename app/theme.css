@@ -47,6 +47,10 @@
   /* Shape */
   --radius: 0.625rem;
 
+  /* White cards barely lift off the page. The hero card casts the same low sunlight as its photo. */
+  --card-shadow: 0 1px 2px rgb(35 40 37 / 4%), 0 6px 20px rgb(35 40 37 / 5%);
+  --card-shadow-cast: 1.75rem 2.25rem 1.5rem rgb(6 22 15 / 38%);
+
   /* Movement: small answers, screens and photos, one-off moments */
   --motion-fast: 160ms;
   --motion-base: 240ms;

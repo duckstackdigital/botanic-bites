@@ -36,7 +36,7 @@ export default function Collections({ loaderData }: Route.ComponentProps) {
       <h1 className="mb-6 text-3xl font-medium lg:text-4xl">Collections</h1>
       <h2 className="sr-only">All collections</h2>
       {collections.length ? (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
           {collections.map((collection) => (
             <li key={collection.handle}>
               <CollectionTile collection={collection} sizes="(min-width: 64rem) 19rem, 50vw" />

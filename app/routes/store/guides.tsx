@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import {
   allCards,
+  inCollectionOrder,
   publishedCollections,
   publishedGuides,
   toTiles,
@@ -20,7 +21,8 @@ export async function loader({ context }: Route.LoaderArgs) {
     publishedCollections(db),
     allCards(db),
   ]);
-  return { guides: withPlantPhotos(guides, toTiles(collections, products)) };
+  const tiles = toTiles(collections, products);
+  return { guides: inCollectionOrder(withPlantPhotos(guides, tiles), tiles) };
 }
 
 export function meta({ matches }: Route.MetaArgs) {

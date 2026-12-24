@@ -18,3 +18,10 @@ export function courierNote(methods: DeliveryMethod[]): string | null {
 }
 
 export const canCollect = (methods: DeliveryMethod[]) => methods.some((method) => method.kind === "pickup");
+
+/** "R130 by courier, or collect for free.", for places with room for one sentence. */
+export function deliveryNote(methods: DeliveryMethod[]): string | null {
+  const courier = courierNote(methods);
+  if (!canCollect(methods)) return courier;
+  return courier ? courier.replace(/\.$/, ", or collect for free.") : "Collect for free.";
+}
