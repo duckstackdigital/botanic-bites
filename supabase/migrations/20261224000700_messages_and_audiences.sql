@@ -14,12 +14,15 @@ revoke execute on function public.contact_message_received() from public, anon, 
 create trigger contact_message_received after insert on public.contact_messages
   for each row execute function public.contact_message_received();
 
--- People who bought on Shopify are customers too. The importer tags them "ordered-on-shopify".
+-- Tags come from the subscriber and from the customer record with the same address. People who bought on
+-- Shopify count as having ordered: the importer tags those customers "ordered-on-shopify".
 create or replace function public.audience_members(p_audience jsonb) returns setof public.subscribers
 language sql stable security definer set search_path = public, extensions as $$
   select s.* from subscribers s
+  left join customers c on c.email = s.email
+  cross join lateral (select s.tags || coalesce(c.tags, '{}') as tags) all_tags
   cross join lateral (
-    select 'ordered-on-shopify' = any (s.tags)
+    select 'ordered-on-shopify' = any (all_tags.tags)
         or exists (select 1 from orders o where o.email = s.email and o.paid_at is not null) as has_ordered
   ) history
   where s.status = 'subscribed'
@@ -27,6 +30,6 @@ language sql stable security definer set search_path = public, extensions as $$
       when 'all' then true
       when 'customers' then history.has_ordered
       when 'never_ordered' then not history.has_ordered
-      when 'tag' then (p_audience ->> 'tag') = any (s.tags)
+      when 'tag' then (p_audience ->> 'tag') = any (all_tags.tags)
       else false end;
 $$;

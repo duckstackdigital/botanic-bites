@@ -53,7 +53,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const row = await findCampaign(db, params.id);
   const draft = toDraft(row);
   const isDraft = row.status === "draft";
-  const [rendered, count, stats, products, discounts, tagged] = await Promise.all([
+  const [rendered, count, stats, products, discounts, tagged, taggedCustomers] = await Promise.all([
     renderCampaign(env, db, draft),
     isDraft || row.status === "scheduled" ? countAudience(db, draft) : 0,
     db.from("campaign_stats").select("*").eq("campaign_id", row.id).maybeSingle(),
@@ -66,6 +66,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       : null,
     isDraft ? db.from("discounts").select("code").eq("is_active", true).not("code", "is", null) : null,
     isDraft ? db.from("subscribers").select("tags").not("tags", "eq", "{}").limit(1000) : null,
+    isDraft ? db.from("customers").select("tags").not("tags", "eq", "{}").limit(1000) : null,
   ]);
 
   return {
@@ -88,7 +89,9 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       };
     }),
     codes: (discounts ? must(discounts) : []).flatMap((d) => (d.code ? [String(d.code)] : [])),
-    tags: [...new Set((tagged ? must(tagged) : []).flatMap((s) => s.tags))].sort(),
+    tags: [
+      ...new Set([tagged, taggedCustomers].flatMap((rows) => (rows ? must(rows) : [])).flatMap((row) => row.tags)),
+    ].sort(),
   };
 }
 

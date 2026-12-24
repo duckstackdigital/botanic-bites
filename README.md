@@ -36,6 +36,9 @@ You need Node 22.22 or newer and Docker (running).
 The admin is at http://localhost:5173/admin. Sign in at `/login` with an emailed code. Sign-in emails from the
 local Supabase are caught by Mailpit at http://127.0.0.1:55324; nothing leaves your computer.
 
+The every-minute job (emails, campaigns, expired orders) does not run by itself locally. Run it once by opening
+http://localhost:5173/cdn-cgi/local/scheduled.
+
 The sample products are for development only. Their descriptions and stock numbers are made up.
 
 ## Change the look

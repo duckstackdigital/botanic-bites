@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(41);
+select plan(46);
 
 select set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true);
 
@@ -116,6 +116,19 @@ insert into t select 'order4', pg_temp.checkout(pg_temp.new_cart(0, 2, 'FREEBIE'
 select is((select payment_status from orders where id = pg_temp.oid('order4')), 'paid', 'zero-total orders skip payment');
 do $$ begin perform cancel_order(pg_temp.oid('order4'), 'Test'); end $$;
 select is((select stock_on_hand from product_variants where id = '00000000-0000-0000-0000-0000000000c2'), 5, 'cancelling puts stock back');
+
+-- ---------------------------------------------------------------- audiences and messages
+insert into customers (email, tags) values ('old-shop@example.com', '{ordered-on-shopify,vip}');
+insert into subscribers (email, status) values ('old-shop@example.com', 'subscribed'), ('new-here@example.com', 'subscribed'), ('left@example.com', 'unsubscribed');
+create function pg_temp.audience(p jsonb) returns text language sql as $$
+  select string_agg(split_part(email::text, '@', 1), ',' order by email) from audience_members(p) where email in ('old-shop@example.com', 'new-here@example.com', 'left@example.com')
+$$;
+select is(pg_temp.audience('{"type":"all"}'), 'new-here,old-shop', 'campaigns skip people who unsubscribed');
+select is(pg_temp.audience('{"type":"never_ordered"}'), 'new-here', 'Shopify buyers count as having ordered');
+select is(pg_temp.audience('{"type":"customers"}'), 'old-shop', 'and are reached as customers');
+select is(pg_temp.audience('{"type":"tag","tag":"vip"}'), 'old-shop', 'customer tags work as audiences');
+insert into contact_messages (name, email, message) values ('Ann', 'ann@example.com', 'Hello');
+select is((select count(*)::integer from email_outbox where automation_key = 'staff_new_message' and payload ->> 'first_name' = 'Ann'), 1, 'a contact message alerts the shop');
 
 -- ---------------------------------------------------------------- permissions
 set local role anon;

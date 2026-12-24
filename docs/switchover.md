@@ -32,15 +32,16 @@ Commands are typed in a terminal, inside the project folder. Run `npm install` t
 3. Create an API key.
 4. Add a webhook pointing to `https://www.botanicbites.co.za/webhooks/resend` for the delivered, opened, clicked,
    bounced and complained events, and copy its signing secret. It only receives events once the domain points at
-   the new shop.
+   the new shop. For open and click numbers in the mailroom, also turn on open and click tracking for the domain.
 
 The sender address is `EMAIL_FROM` in `cloudflare.config.ts`.
 
 ## 3. Set up Payfast (payments)
 
 1. In Payfast, under **Settings > Integration**, note your merchant ID and merchant key, and set a passphrase.
-2. Test with Payfast's **sandbox** first (step 9). The sandbox credentials are in `.dev.vars.example`. No real
-   money moves.
+2. Test with Payfast's **sandbox** first (step 9), where no real money moves. Create your own free account at
+   [sandbox.payfast.co.za](https://sandbox.payfast.co.za) and set a passphrase there, so the tests work the same
+   way as live payments.
 
 ## 4. Put the site on Cloudflare
 
