@@ -47,6 +47,13 @@
   /* Shape */
   --radius: 0.625rem;
 
+  /* Movement: small answers, screens and photos, one-off moments */
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-moment: 600ms;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.5, 0, 0.75, 0);
+
   /* Type */
   --font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Quattrocento Sans", ui-sans-serif, system-ui, sans-serif;

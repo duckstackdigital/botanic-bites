@@ -1,3 +1,5 @@
+import headingFont from "@fontsource/poppins/files/poppins-latin-500-normal.woff2?url";
+import bodyFont from "@fontsource/quattrocento-sans/files/quattrocento-sans-latin-400-normal.woff2?url";
 import {
   data,
   isRouteErrorResponse,
@@ -18,7 +20,12 @@ import { cloudflareContext, sessionContext } from "~/lib/context.server";
 
 export const middleware: Route.MiddlewareFunction[] = [sessionMiddleware];
 
+const preloadFont = (href: string) =>
+  ({ rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href }) as const;
+
 export const links: Route.LinksFunction = () => [
+  preloadFont(bodyFont),
+  preloadFont(headingFont),
   { rel: "icon", href: "/favicon.png", type: "image/png" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
   { rel: "manifest", href: "/site.webmanifest" },
@@ -51,7 +58,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body className="min-h-svh">
         {children}
-        <Toaster position="top-center" />
+        {/* Below the header, so it never covers the cart count or a page title. */}
+        <Toaster
+          position="top-center"
+          offset={{ top: 68 }}
+          mobileOffset={{ top: 64 }}
+          toastOptions={{
+            classNames: {
+              title: "text-base! font-normal!",
+              actionButton: "min-h-11! px-4! text-base! bg-primary! text-primary-foreground!",
+            },
+          }}
+        />
         <ScrollRestoration />
         <Scripts />
       </body>

@@ -1,7 +1,7 @@
-import { useEffect } from "react";
-import { data, redirect, useFetcher, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { data, redirect, useFetcher } from "react-router";
 import { z } from "zod";
+import { useActionToast } from "~/components/admin/action-toast";
+import { useAddedNotice } from "~/components/admin/editor-notices";
 import { type CollectionDraft, CollectionEditor } from "~/components/admin/product-collection-editor";
 import { sessionContext } from "~/lib/context.server";
 import { slugify } from "~/lib/format";
@@ -101,7 +101,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (!parsed.success) return reply({ errors: validationErrors(parsed.error) }, 400);
   const input = parsed.data;
   const handle = slugify(input.handle || input.title);
-  if (!handle) return reply({ errors: { handle: "Use letters or numbers in the URL handle" } }, 400);
+  if (!handle) return reply({ errors: { handle: "Use letters or numbers in the web address" } }, 400);
 
   const row = {
     title: input.title,
@@ -117,7 +117,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     ? await db.from("collections").update(row).eq("id", id).select("id").single()
     : await db.from("collections").insert(row).select("id").single();
   if (written.error?.code === "23505") {
-    return reply({ errors: { handle: "Another collection already uses this handle" } }, 400);
+    return reply({ errors: { handle: "Another collection already uses this web address" } }, 400);
   }
   const collectionId = must(written).id;
 
@@ -133,23 +133,16 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (input.productIds.length) removal = removal.not("product_id", "in", `(${input.productIds.join(",")})`);
   must(await removal.select("product_id"));
 
-  return id ? reply({ message: "Collection saved" }) : redirect(`/admin/collections/${collectionId}?added=1`);
+  return id ? reply({ message: "Collection saved" }) : redirect(`/admin/collections/${collectionId}?added=saved`);
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const fetcher = useFetcher<typeof action>();
-  const [params, setParams] = useSearchParams();
-  const added = params.has("added");
-  const message = fetcher.data?.message;
+  const fetcher = useFetcher<typeof action>({ key: `collection-${loaderData.id ?? "new"}` });
+  useActionToast(fetcher.data);
+  const added = useAddedNotice(loaderData.id, { saved: "Collection saved" });
+  const saved = added || Boolean(fetcher.data?.message);
 
-  useEffect(() => {
-    if (fetcher.data && message) toast.success(message);
-  }, [fetcher.data, message]);
-  useEffect(() => {
-    if (!added) return;
-    toast.success("Collection added", { id: "collection-added" });
-    setParams({}, { replace: true, preventScrollReset: true });
-  }, [added, setParams]);
-
-  return <CollectionEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} fetcher={fetcher} />;
+  return (
+    <CollectionEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} saved={saved} fetcher={fetcher} />
+  );
 }

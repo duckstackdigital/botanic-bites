@@ -1,8 +1,9 @@
-import { useEffect } from "react";
-import { data, redirect, useFetcher, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { data, redirect, useFetcher } from "react-router";
 import { z } from "zod";
+import { useActionToast } from "~/components/admin/action-toast";
+import { useAddedNotice } from "~/components/admin/editor-notices";
 import { ProductEditor } from "~/components/admin/product-editor";
+import { isPublished } from "~/components/admin/product-status";
 import { sessionContext } from "~/lib/context.server";
 import { centsToInput } from "~/lib/format";
 import { deleteProduct, duplicateProduct, type ProductDraft, readJson, saveProduct } from "~/lib/products.server";
@@ -107,7 +108,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     id: product.id,
     version: product.updated_at,
     orderCount: orders.count ?? 0,
-    liveHandle: product.status === "active" ? product.handle : null,
+    liveHandle: isPublished(product.status) ? product.handle : null,
     draft,
   };
 }
@@ -122,13 +123,18 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const id = params.id === "new" ? null : params.id;
 
   if (intent === "save") {
-    const result = await saveProduct(db, id, readJson(form.get("product")));
+    const before = id ? must(await db.from("products").select("status").eq("id", id).single()).status : null;
+    const input = readJson(form.get("product"));
+    const result = await saveProduct(db, id, input);
     if (!result.ok) return reply({ errors: result.errors }, 400);
-    if (!id) return redirect(`/admin/products/${result.id}?added=1`);
-    return reply({ message: "Product saved" });
+    const { status } = input as ProductDraft;
+    const published = isPublished(status) && !(before && isPublished(before));
+    if (!id) return redirect(`/admin/products/${result.id}?added=${published ? "published" : "draft"}`);
+    if (published) return reply({ message: "Product published" });
+    return reply({ message: status === "draft" ? "Draft saved" : "Product saved" });
   }
   if (!id) return reply({ errors: { form: "Save the product first." } }, 400);
-  if (intent === "duplicate") return redirect(`/admin/products/${await duplicateProduct(db, id)}?added=1`);
+  if (intent === "duplicate") return redirect(`/admin/products/${await duplicateProduct(db, id)}?added=copy`);
   if (intent === "archive") {
     must(await db.from("products").update({ status: "archived" }).eq("id", id).select("id").single());
     return reply({ message: "Product archived" });
@@ -141,20 +147,18 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const fetcher = useFetcher<typeof action>();
-  const [params, setParams] = useSearchParams();
-  const added = params.has("added");
-  const message = fetcher.data?.message;
-
-  useEffect(() => {
-    if (fetcher.data && message) toast.success(message);
-  }, [fetcher.data, message]);
-  useEffect(() => {
-    if (!added) return;
-    toast.success("Product added", { id: "product-added" });
-    setParams({}, { replace: true, preventScrollReset: true });
-  }, [added, setParams]);
+  // Keyed by record, so a new product's page starts without the errors of the form that made it.
+  const fetcher = useFetcher<typeof action>({ key: `product-${loaderData.id ?? "new"}` });
+  useActionToast(fetcher.data);
+  const added = useAddedNotice(loaderData.id, {
+    published: "Product published",
+    draft: "Draft saved",
+    copy: "Product duplicated",
+  });
+  const saved = added || Boolean(fetcher.data?.message);
 
   // Remounting after each save starts the editor from what the database now holds.
-  return <ProductEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} fetcher={fetcher} />;
+  return (
+    <ProductEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} saved={saved} fetcher={fetcher} />
+  );
 }

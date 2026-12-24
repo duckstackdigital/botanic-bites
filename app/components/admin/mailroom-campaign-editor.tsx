@@ -1,28 +1,21 @@
 import { Copy, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useBeforeUnload, useBlocker, useFetcher } from "react-router";
+import { useFetcher } from "react-router";
+import { ConfirmAction } from "~/components/admin/confirm-action";
+import { Section, SelectField } from "~/components/admin/editor-fields";
+import { useUnsavedGuard } from "~/components/admin/editor-state";
 import { BlockEditor } from "~/components/admin/mailroom-block-editor";
-import { Confirm } from "~/components/admin/mailroom-parts";
 import { EmailPreview } from "~/components/admin/mailroom-preview";
+import { SendSheet } from "~/components/admin/mailroom-send-sheet";
 import type { PickerItem } from "~/components/admin/product-picker";
-import { SaveBar } from "~/components/admin/product-save-bar";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { SaveBar } from "~/components/admin/save-bar";
 import { Button } from "~/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
+import { NativeSelectOption } from "~/components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { type Audience, type CampaignDraft, draftProblems } from "~/lib/email/blocks";
-import { pluralise, toLocalInput } from "~/lib/format";
+import { pluralise } from "~/lib/format";
 import { cn } from "~/lib/utils";
 
 export type EditorResult = { message?: string; error?: string; saved?: boolean };
@@ -37,6 +30,15 @@ type Props = {
   fetcherKey: string;
 };
 
+function audienceName(audience: Audience) {
+  if (audience.type === "tag") return `subscribers tagged "${audience.tag}"`;
+  return {
+    all: "all subscribers",
+    customers: "subscribers who have ordered",
+    never_ordered: "subscribers who have not ordered",
+  }[audience.type];
+}
+
 export function CampaignEditor({ draft: initial, preview: initialPreview, products, codes, tags, fetcherKey }: Props) {
   // The page holds the same fetcher, so its message still shows when this editor is replaced.
   const action = useFetcher<EditorResult>({ key: fetcherKey });
@@ -44,7 +46,6 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(() => JSON.stringify(initial));
   const [view, setView] = useState("edit");
-  const [scheduledAt, setScheduledAt] = useState("");
 
   const current = JSON.stringify(draft);
   const dirty = current !== saved;
@@ -77,11 +78,7 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
     if (action.data?.saved) setSaved(submitted.current);
   }, [action.data]);
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty && action.state === "idle" && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useBeforeUnload((event) => dirty && event.preventDefault());
+  const blocker = useUnsavedGuard(dirty, busy);
 
   const audience = (type: Audience["type"]) =>
     set({ audience: type === "tag" ? { type, tag: tags[0] ?? "" } : { type } });
@@ -104,58 +101,59 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
         </ToggleGroupItem>
       </ToggleGroup>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className={cn("grid min-w-0 content-start gap-5", view !== "edit" && "hidden lg:grid")}>
-          <div className="grid gap-1.5">
-            <Label htmlFor="subject">Subject line</Label>
-            <Input
-              id="subject"
-              value={draft.subject}
-              maxLength={200}
-              onChange={(event) => set({ subject: event.target.value })}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="preheader">Preview text</Label>
-            <Input
-              id="preheader"
-              value={draft.preheader}
-              maxLength={200}
-              aria-describedby="preheader-hint"
-              onChange={(event) => set({ preheader: event.target.value })}
-            />
-            <p id="preheader-hint" className="text-muted-foreground text-sm">
-              Shown after the subject in most inboxes.
-            </p>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="name">
-              Campaign name <span className="text-muted-foreground font-normal">(only you see this)</span>
-            </Label>
-            <Input
-              id="name"
-              value={draft.name}
-              maxLength={120}
-              onChange={(event) => set({ name: event.target.value })}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="audience">Send to</Label>
-            <NativeSelect
-              id="audience"
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className={cn("grid min-w-0 grid-cols-1 content-start gap-5", view !== "edit" && "hidden lg:grid")}>
+          <Section title="Subject">
+            <div className="grid gap-1.5">
+              <Label htmlFor="subject">Subject line</Label>
+              <Input
+                id="subject"
+                value={draft.subject}
+                maxLength={200}
+                onChange={(event) => set({ subject: event.target.value })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="preheader">Preview text</Label>
+              <Input
+                id="preheader"
+                value={draft.preheader}
+                maxLength={200}
+                aria-describedby="preheader-hint"
+                onChange={(event) => set({ preheader: event.target.value })}
+              />
+              <p id="preheader-hint" className="text-muted-foreground text-sm">
+                Shown after the subject in most inboxes.
+              </p>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="name">
+                Campaign name <span className="text-muted-foreground font-normal">(only you see this)</span>
+              </Label>
+              <Input
+                id="name"
+                value={draft.name}
+                maxLength={120}
+                onChange={(event) => set({ name: event.target.value })}
+              />
+            </div>
+          </Section>
+          <Section title="Audience">
+            <SelectField
+              label="Send to"
               value={draft.audience.type}
-              onChange={(event) => audience(event.target.value as Audience["type"])}
+              onChange={(value) => audience(value as Audience["type"])}
             >
               <NativeSelectOption value="all">All subscribers</NativeSelectOption>
               <NativeSelectOption value="customers">Subscribers who have ordered</NativeSelectOption>
               <NativeSelectOption value="never_ordered">Subscribers who have not ordered</NativeSelectOption>
               <NativeSelectOption value="tag">Subscribers with a tag</NativeSelectOption>
-            </NativeSelect>
+            </SelectField>
             {draft.audience.type === "tag" && (
-              <NativeSelect
-                aria-label="Tag"
+              <SelectField
+                label="Tag"
                 value={draft.audience.tag}
-                onChange={(event) => set({ audience: { type: "tag", tag: event.target.value } })}
+                onChange={(tag) => set({ audience: { type: "tag", tag } })}
               >
                 <NativeSelectOption value="">{tags.length ? "Choose a tag" : "No tags yet"}</NativeSelectOption>
                 {[...new Set([...tags, ...(draft.audience.tag ? [draft.audience.tag] : [])])].map((tag) => (
@@ -163,12 +161,12 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
                     {tag}
                   </NativeSelectOption>
                 ))}
-              </NativeSelect>
+              </SelectField>
             )}
             <p role="status" className="text-muted-foreground text-sm">
               {stale ? "Counting" : `${people} will get this.`}
             </p>
-          </div>
+          </Section>
           <div className="grid gap-3">
             <h2 className="text-lg font-medium">Content</h2>
             <BlockEditor
@@ -184,25 +182,12 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
         </div>
       </div>
 
-      {problems.length > 0 && (
-        <Alert className="mt-6">
-          <AlertTitle>Before you can send</AlertTitle>
-          <AlertDescription>
-            <ul>
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
-
       <div className="mt-6 flex flex-wrap gap-2">
         <Button type="button" variant="ghost" disabled={busy} onClick={() => submit("duplicate")}>
           <Copy aria-hidden />
           Duplicate
         </Button>
-        <Confirm
+        <ConfirmAction
           trigger={
             <Button type="button" variant="ghost" disabled={busy}>
               <Trash2 aria-hidden />
@@ -217,59 +202,27 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
         />
       </div>
 
-      <SaveBar dirty={dirty} blocker={blocker}>
-        <Button type="button" variant="ghost" className="h-11" disabled={busy} onClick={() => submit("test")}>
-          Send test to me
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11"
-          disabled={busy || !dirty}
-          onClick={() => submit("save")}
-        >
+      <SaveBar
+        dirty={dirty}
+        busy={busy && action.formData?.get("intent") === "save"}
+        saved={action.data?.saved}
+        savedText="Draft saved"
+        blocker={blocker}
+      >
+        <Button type="button" variant="outline" disabled={busy || !dirty} onClick={() => submit("save")}>
           Save draft
         </Button>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button type="button" variant="outline" className="h-11" disabled={busy || problems.length > 0}>
-              Schedule
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Schedule this campaign</DialogTitle>
-              <DialogDescription>
-                It goes to whoever is in the audience at that moment, currently {people}.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-1.5">
-              <Label htmlFor="scheduledAt">Send at (South African time)</Label>
-              <Input
-                id="scheduledAt"
-                type="datetime-local"
-                value={scheduledAt}
-                min={toLocalInput(new Date().toISOString())}
-                onChange={(event) => setScheduledAt(event.target.value)}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" disabled={!scheduledAt || busy} onClick={() => submit("schedule", { scheduledAt })}>
-                Schedule campaign
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        <Confirm
-          trigger={
-            <Button type="button" className="h-11" disabled={busy || stale || problems.length > 0 || count === 0}>
-              Send now
-            </Button>
-          }
-          title={`Send to ${people}?`}
-          description={`"${draft.subject}" goes to ${people} straight away. Emails that have gone out cannot be recalled.`}
-          action={`Send to ${people}`}
-          onConfirm={() => submit("send", { expected: String(count) })}
+        <SendSheet
+          problems={problems}
+          audience={audienceName(draft.audience)}
+          people={people}
+          count={count}
+          subject={draft.subject}
+          counting={stale}
+          busy={busy}
+          onTest={() => submit("test")}
+          onSend={() => submit("send", { expected: String(count) })}
+          onSchedule={(scheduledAt) => submit("schedule", { scheduledAt })}
         />
       </SaveBar>
     </>

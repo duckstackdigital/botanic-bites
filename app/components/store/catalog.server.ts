@@ -1,7 +1,7 @@
 import type { ProductCardData } from "~/components/store/product-card";
 import { PRODUCT_CARD_COLUMNS } from "~/components/store/product-card";
 import { type Db, must } from "~/lib/supabase.server";
-import { isAllCollection } from "./matching";
+import { isAllCollection, mentions } from "./matching";
 
 /** A product card plus what the storefront needs to group and order it. */
 export type CatalogCard = ProductCardData & {
@@ -55,6 +55,17 @@ export function toTiles(
       count: inside.length,
     };
   });
+}
+
+/** Guides without their own picture borrow one from the collection they are about. */
+export function withPlantPhotos<G extends { title: string; image_path: string | null }>(
+  guides: G[],
+  tiles: CollectionTileData[],
+): G[] {
+  return guides.map((guide) => ({
+    ...guide,
+    image_path: guide.image_path ?? tiles.find((tile) => mentions(guide.title, tile.title))?.image_path ?? null,
+  }));
 }
 
 export async function publishedGuides(db: Db, limit = 100) {

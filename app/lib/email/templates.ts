@@ -186,7 +186,7 @@ function content(
       ];
     case "welcome":
       return [
-        ...code("Enter this code at checkout."),
+        ...code("Enter this code in your cart."),
         { type: "button", label: "Shop plants", href: `${siteUrl}/collections` },
       ];
     case "back_in_stock": {
@@ -207,7 +207,7 @@ function content(
       return [
         { type: "items", items: cart.items },
         { type: "totals", rows: [], total: ["Subtotal", formatMoney(cart.subtotalCents)] },
-        ...code("Enter this code at checkout."),
+        ...code("Enter this code in your cart."),
         { type: "button", label: "Return to your cart", href: `${siteUrl}/cart/restore/${cart.id}` },
       ];
     case "care_follow_up": {

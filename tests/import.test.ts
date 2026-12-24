@@ -81,6 +81,12 @@ describe("product export", () => {
     expect(parsed.warnings.join("\n")).toMatch(/no price/);
   });
 
+  it("keeps unlisted products out of the shop's lists", () => {
+    const csv =
+      "Handle,Title,Published,Variant Price,Status\nkronos,Kronos,true,220.00,unlisted\nfree,Free,true,,unlisted";
+    expect(parseProductsCsv(csv).products.map((product) => product.status)).toEqual(["unlisted", "draft"]);
+  });
+
   it("parses the sample catalogue without missing prices or images", () => {
     const sample = parseProductsCsv(readFileSync("fixtures/sample-products.csv", "utf8"));
     expect(sample.products).toHaveLength(20);

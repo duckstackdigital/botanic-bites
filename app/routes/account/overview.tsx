@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { Link, useRouteLoaderData } from "react-router";
+import { PlantName } from "~/components/store/plant-name";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
@@ -63,11 +64,11 @@ export default function AccountOrders({ loaderData }: Route.ComponentProps) {
                 prefetch="intent"
                 className="hover:bg-muted/60 flex items-center gap-4 py-4 sm:px-2"
               >
-                <StoredImage path={first?.image_path} alt="" sizes="4rem" className="size-16 shrink-0 rounded-md" />
+                <StoredImage path={first?.image_path} alt="" sizes="4rem" className="h-20 w-15 shrink-0 rounded-md" />
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{stage.title}</p>
                   <p className="truncate text-sm">
-                    {first?.title}
+                    {first && <PlantName title={first.title} layout="inline" />}
                     {rest.length > 0 && ` and ${rest.length} more`}
                   </p>
                   <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">

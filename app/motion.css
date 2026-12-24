@@ -1,0 +1,131 @@
+/*
+ * Custom movement on the storefront. Speeds and curves come from theme.css.
+ * Only transform and opacity move, and every resting state is right with the animation taken away.
+ */
+
+/* Pressing a button answers the thumb at once. Hover never fires on a phone. */
+[data-slot="button"]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Photo carried from a product card to the product page. */
+.plant-photo {
+  view-transition-class: plant-photo;
+}
+/* Named so the header stays on top while the photo travels. */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  z-index: 1;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-fast);
+}
+::view-transition-group(.plant-photo) {
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--ease-settle);
+}
+
+/* The trap from the logo: add to cart, empty cart, page not found. */
+.trap {
+  --upper: -3deg;
+  --lower: 3deg;
+}
+.trap[data-state="open"] {
+  --upper: -28deg;
+  --lower: 8deg;
+}
+.trap-upper,
+.trap-lower {
+  transform: rotate(var(--upper));
+  transform-origin: 12px 44px;
+}
+.trap-lower {
+  transform: rotate(var(--lower));
+}
+.trap-fly {
+  transform-origin: 50px 20px;
+}
+.trap:is([data-state="shut"], [data-state="snap"]) .trap-fly {
+  opacity: 0;
+  transform: translate(-6px, 6px);
+}
+.trap[data-state="miss"] .trap-fly {
+  transform: translate(5px, -9px) rotate(-18deg);
+}
+.trap[data-state="snap"] :is(.trap-upper, .trap-lower) {
+  animation: trap-close var(--motion-fast) var(--ease-snap) backwards;
+}
+.trap[data-state="snap"] .trap-fly {
+  animation: trap-catch var(--motion-fast) linear backwards;
+}
+.trap[data-state="miss"] :is(.trap-upper, .trap-lower) {
+  animation: trap-close var(--motion-fast) var(--ease-snap) 180ms backwards;
+}
+.trap[data-state="miss"] .trap-fly {
+  animation: trap-escape var(--motion-moment) var(--ease-settle) backwards;
+}
+.trap-twitch {
+  animation: trap-twitch var(--motion-fast) var(--ease-settle);
+}
+@keyframes trap-close {
+  from {
+    transform: rotate(var(--open-angle, -28deg));
+  }
+}
+.trap .trap-lower {
+  --open-angle: 8deg;
+}
+@keyframes trap-catch {
+  from,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes trap-escape {
+  from {
+    transform: none;
+  }
+  30% {
+    transform: translate(-7px, 7px) rotate(10deg);
+  }
+}
+@keyframes trap-twitch {
+  40% {
+    transform: rotate(-3deg);
+  }
+}
+
+/* Sundew dew, for waits of a few seconds. */
+.dew-drop {
+  animation: dew-swell 1.4s ease-in-out infinite alternate both;
+}
+@keyframes dew-swell {
+  from {
+    opacity: 0.5;
+    transform: scale(0.55);
+  }
+}
+
+/* The pitcher on the thank-you page grows once, then lifts its lid. */
+.pitcher-tube {
+  transform-origin: 24px 63px;
+  animation: pitcher-grow 380ms var(--ease-settle) backwards;
+}
+.pitcher-lid {
+  transform-origin: 14px 22px;
+  animation: pitcher-open 260ms var(--ease-settle) 320ms backwards;
+}
+@keyframes pitcher-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.7, 0.15);
+  }
+}
+@keyframes pitcher-open {
+  from {
+    transform: rotate(38deg) scale(0.8);
+  }
+}

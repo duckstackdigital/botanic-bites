@@ -1,13 +1,16 @@
 import { Boxes } from "lucide-react";
+import { useCallback, useState } from "react";
 import { data, Link } from "react-router";
 import { z } from "zod";
+import { useUnsavedGuard } from "~/components/admin/editor-state";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
-import { StockHistory } from "~/components/admin/stock-history";
+import { isPublished } from "~/components/admin/product-status";
+import { SaveBar } from "~/components/admin/save-bar";
 import { StockRow } from "~/components/admin/stock-row";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { parseForm } from "~/lib/forms.server";
 import { type Db, must } from "~/lib/supabase.server";
@@ -16,7 +19,7 @@ import type { Route } from "./+types/inventory";
 const PAGE_SIZE = 30;
 
 export function meta() {
-  return [{ title: "Inventory | Admin" }];
+  return [{ title: "Stock | Admin" }];
 }
 
 /** The last movements of one variant, with names for the people and orders behind them. */
@@ -57,7 +60,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
     return { history: z.uuid().safeParse(variantId).success ? await history(db, variantId) : [], list: null };
   }
 
-  const [variants, settings] = await Promise.all([
+  const [variants, settings, unpacked, alerts] = await Promise.all([
     db
       .from("product_variants")
       .select(
@@ -65,8 +68,21 @@ export async function loader({ url, context }: Route.LoaderArgs) {
       )
       .neq("products.status", "archived"),
     db.from("store_settings").select("low_stock_threshold").single(),
+    db
+      .from("order_items")
+      .select("variant_id, quantity, orders!inner(id)")
+      .in("orders.payment_status", ["paid", "partially_refunded"])
+      .eq("orders.fulfilment_status", "unfulfilled")
+      .is("orders.cancelled_at", null),
+    db.from("stock_alerts").select("variant_id").is("notified_at", null),
   ]);
   const threshold = must(settings).low_stock_threshold;
+  const toPack = new Map<string, number>();
+  for (const item of must(unpacked)) {
+    if (item.variant_id) toPack.set(item.variant_id, (toPack.get(item.variant_id) ?? 0) + item.quantity);
+  }
+  const waiting = new Map<string, number>();
+  for (const alert of must(alerts)) waiting.set(alert.variant_id, (waiting.get(alert.variant_id) ?? 0) + 1);
 
   const rows = must(variants)
     .map((variant) => {
@@ -85,6 +101,9 @@ export async function loader({ url, context }: Route.LoaderArgs) {
         tracked: variant.track_inventory,
         low: limited && available > 0 && available <= threshold,
         soldOut: limited && available <= 0,
+        toPack: toPack.get(variant.id) ?? 0,
+        // Only plants in the shop send the back-in-stock email.
+        waiting: isPublished(variant.products.status) ? (waiting.get(variant.id) ?? 0) : 0,
         position: variant.position,
       };
     })
@@ -145,43 +164,47 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
+  const [unsaved, setUnsaved] = useState<string[]>([]);
+  const onDirty = useCallback((id: string, dirty: boolean) => {
+    setUnsaved((ids) => {
+      if (ids.includes(id) === dirty) return ids;
+      return dirty ? [...ids, id] : ids.filter((other) => other !== id);
+    });
+  }, []);
+  // Tabs, search and pages can all take a row with a typed count off the screen.
+  const blocker = useUnsavedGuard(unsaved.length > 0, false, true);
   if (!list) return null;
   return (
     <>
-      <PageHeader
-        title="Inventory"
-        description="Reserved stock is held by checkouts that haven't been paid yet. Available is what shoppers can still buy."
-      />
+      <PageHeader title="Stock" description="Count the plants that are not in an order to pack." />
       <ListToolbar placeholder="Search products or SKUs" tabs={list.tabs} />
       {list.rows.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Boxes />
-            </EmptyMedia>
-            <EmptyTitle>{list.filtered ? "Nothing matches" : "No stock to count yet"}</EmptyTitle>
-            <EmptyDescription>
-              {list.filtered ? "Try another search or tab." : "Add a product and its stock will show here."}
-            </EmptyDescription>
-          </EmptyHeader>
+        <EmptyList
+          icon={Boxes}
+          title={list.filtered ? "Nothing matches" : "No stock to count yet"}
+          text={list.filtered ? "Try another search or tab." : "Add a product and its stock will show here."}
+        >
           {!list.filtered && (
-            <EmptyContent>
-              <Button asChild>
-                <Link to="/admin/products/new">Add product</Link>
-              </Button>
-            </EmptyContent>
+            <Button asChild>
+              <Link to="/admin/products/new">Add product</Link>
+            </Button>
           )}
-        </Empty>
+        </EmptyList>
       ) : (
         <ul className="bg-card divide-y rounded-lg border">
           {list.rows.map((row) => (
-            <StockRow key={row.id} row={row}>
-              <StockHistory variantId={row.id} name={[row.product, row.variant].filter(Boolean).join(", ")} />
-            </StockRow>
+            <StockRow key={row.id} row={row} onDirty={onDirty} />
           ))}
         </ul>
       )}
       <Pager page={list.page} pageSize={PAGE_SIZE} total={list.total} />
+      {unsaved.length > 0 && (
+        <SaveBar dirty={false} blocker={blocker}>
+          <p className="py-2 text-sm" role="status">
+            {unsaved.length === 1 ? "1 count is" : `${unsaved.length} counts are`} not saved.
+          </p>
+        </SaveBar>
+      )}
     </>
   );
 }

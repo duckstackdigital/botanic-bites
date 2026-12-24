@@ -1,18 +1,18 @@
-import { ExternalLink, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, type useFetcher } from "react-router";
+import type { useFetcher } from "react-router";
 import { FormField } from "~/components/form-field";
 import { Button } from "~/components/ui/button";
-import { Spinner } from "~/components/ui/spinner";
 import { slugify } from "~/lib/format";
+import { ConfirmAction } from "./confirm-action";
+import { Section, SwitchField } from "./editor-fields";
+import { HeaderStatus, LiveNotice } from "./editor-header";
+import { useDraft, useUnsavedGuard } from "./editor-state";
 import { ImageUpload } from "./image-upload";
 import { PageHeader } from "./page-header";
-import { ConfirmAction } from "./product-confirm";
-import { useDraft, useUnsavedGuard } from "./product-draft";
-import { Section, SwitchField } from "./product-fields";
-import { ErrorSummary, SaveBar } from "./product-save-bar";
 import { SeoFields } from "./product-seo";
 import { RichTextEditor } from "./rich-text-editor";
+import { ErrorSummary, SaveBar } from "./save-bar";
 
 export type PageDraft = {
   title: string;
@@ -36,16 +36,20 @@ type Props = {
   kind: keyof typeof KINDS;
   draft: PageDraft;
   liveHandle: string | null;
+  /** The last save worked. */
+  saved: boolean;
   fetcher: ReturnType<typeof useFetcher<{ errors?: Record<string, string> }>>;
 };
 
-export function PageEditor({ id, kind, draft: initial, liveHandle, fetcher }: Props) {
+export function PageEditor({ id, kind, draft: initial, liveHandle, fetcher, saved }: Props) {
   const { draft, setDraft, set, dirty } = useDraft(initial);
   const [handleEdited, setHandleEdited] = useState(Boolean(id));
+  const [uploading, setUploading] = useState(false);
   const busy = fetcher.state !== "idle";
-  const blocker = useUnsavedGuard(dirty, busy);
+  const blocker = useUnsavedGuard(dirty || uploading, busy);
   const errors = fetcher.data?.errors;
   const { noun, prefix } = KINDS[kind];
+  const liveUrl = liveHandle ? `${prefix}${liveHandle}` : null;
   const save = () => fetcher.submit({ page: JSON.stringify(draft) }, { method: "post" });
 
   return (
@@ -53,16 +57,7 @@ export function PageEditor({ id, kind, draft: initial, liveHandle, fetcher }: Pr
       <PageHeader
         title={id ? initial.title : `Add ${noun}`}
         back={{ to: `/admin/content?status=${kind}`, label: "Content" }}
-        actions={
-          liveHandle && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={`${prefix}${liveHandle}`} target="_blank">
-                <ExternalLink aria-hidden />
-                View in shop
-              </Link>
-            </Button>
-          )
-        }
+        description={liveUrl && <HeaderStatus to={liveUrl} />}
       />
       <ErrorSummary errors={errors} />
       <form
@@ -102,7 +97,7 @@ export function PageEditor({ id, kind, draft: initial, liveHandle, fetcher }: Pr
             onChange={(html) => set("bodyHtml", html)}
           />
         </Section>
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <Section title="Visibility and image">
             <SwitchField label="Published" checked={draft.isPublished} onChange={(v) => set("isPublished", v)} />
             <ImageUpload
@@ -111,6 +106,7 @@ export function PageEditor({ id, kind, draft: initial, liveHandle, fetcher }: Pr
               folder="pages"
               defaultValue={initial.imagePath}
               onChange={(path) => set("imagePath", path)}
+              onBusy={setUploading}
             />
           </Section>
           <SeoFields
@@ -139,15 +135,23 @@ export function PageEditor({ id, kind, draft: initial, liveHandle, fetcher }: Pr
               title={`Delete this ${noun}?`}
               description="It disappears from the shop and links to it stop working. This can't be undone."
               action={`Delete ${noun}`}
+              destructive
               onConfirm={() => fetcher.submit({ intent: "delete" }, { method: "post" })}
             />
           )}
         </div>
         <button type="submit" hidden aria-hidden />
       </form>
-      <SaveBar dirty={dirty} blocker={blocker}>
-        {busy && <Spinner />}
-        <Button type="button" disabled={busy || (Boolean(id) && !dirty)} onClick={save}>
+      <SaveBar
+        dirty={dirty}
+        busy={busy}
+        saved={saved}
+        savedText={liveUrl ? <LiveNotice to={liveUrl} /> : "Saved"}
+        problems={Object.keys(errors ?? {}).length}
+        waiting={uploading ? "Waiting for 1 photo" : undefined}
+        blocker={blocker}
+      >
+        <Button type="button" disabled={busy || uploading || (Boolean(id) && !dirty)} onClick={save}>
           Save {noun}
         </Button>
       </SaveBar>

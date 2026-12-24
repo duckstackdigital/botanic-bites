@@ -1,4 +1,4 @@
-import { Menu, Search, ShoppingBag, User } from "lucide-react";
+import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink } from "react-router";
 import { Button } from "~/components/ui/button";
@@ -12,7 +12,10 @@ import {
   SheetTrigger,
 } from "~/components/ui/sheet";
 import { useRootData } from "~/hooks/use-root-data";
+import { pluralise } from "~/lib/format";
 import { cn } from "~/lib/utils";
+import { isAllCollection } from "./matching";
+import { OnChange } from "./on-change";
 
 type Collection = { handle: string; title: string };
 type Props = { storeName: string; cartCount: number; collections: Collection[] };
@@ -27,8 +30,8 @@ const NAV = [
 export function SiteHeader({ storeName, cartCount, collections }: Props) {
   const { signedIn, isStaff } = useRootData();
   return (
-    <header className="bg-background/95 supports-[backdrop-filter]:bg-background/85 sticky top-0 z-40 border-b backdrop-blur">
-      <div className="container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 lg:h-20">
+    <header className="site-header bg-background sticky top-0 z-40 border-b">
+      <div className="container-page grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="-ml-2 flex items-center lg:ml-0">
           <MobileMenu collections={collections} signedIn={signedIn} />
           <nav aria-label="Main" className="hidden gap-7 lg:flex">
@@ -47,7 +50,7 @@ export function SiteHeader({ storeName, cartCount, collections }: Props) {
           </nav>
         </div>
         <Link to="/" aria-label={`${storeName} home`}>
-          <img src="/brand/logo.png" alt="" width={240} height={240} className="size-12 lg:size-16" />
+          <img src="/brand/logo.png" alt="" width={240} height={240} className="size-10" />
         </Link>
         <div className="-mr-2 flex items-center justify-end">
           {isStaff && (
@@ -66,16 +69,19 @@ export function SiteHeader({ storeName, cartCount, collections }: Props) {
             </Link>
           </Button>
           <Button asChild variant="ghost" size="icon" className="relative size-11">
-            <Link to="/cart" aria-label={cartCount ? `Cart, ${cartCount} items` : "Cart, empty"}>
+            <Link to="/cart" aria-label={cartCount ? `Cart, ${pluralise(cartCount, "item")}` : "Cart, empty"}>
               <ShoppingBag className="size-5" />
-              {cartCount > 0 && (
-                <span
-                  aria-hidden
-                  className="bg-brand text-brand-foreground absolute top-1 right-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums"
-                >
-                  {cartCount}
-                </span>
-              )}
+              <OnChange
+                value={cartCount}
+                effect="zoom-in-50 duration-200"
+                aria-hidden
+                className={cn(
+                  "bg-brand text-brand-foreground ring-background absolute top-0.5 right-0 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.6875rem] font-bold tabular-nums ring-2",
+                  cartCount === 0 && "hidden",
+                )}
+              >
+                {cartCount}
+              </OnChange>
             </Link>
           </Button>
         </div>
@@ -97,13 +103,21 @@ function MobileMenu({ collections, signedIn }: { collections: Collection[]; sign
           <Menu className="size-6" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-[86vw] max-w-sm gap-0 overflow-y-auto">
-        <SheetHeader className="border-b">
-          <SheetTitle className="text-lg font-medium">Shop</SheetTitle>
+      <SheetContent side="left" showCloseButton={false} className="w-[86vw] max-w-sm gap-0 overflow-y-auto">
+        <SheetHeader className="h-14 flex-row items-center justify-between border-b py-0 pr-2">
+          <SheetTitle className="text-xl font-medium">Menu</SheetTitle>
           <SheetDescription className="sr-only">Plant collections and store pages</SheetDescription>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="Close menu">
+              <X className="size-5" />
+            </Button>
+          </SheetClose>
         </SheetHeader>
         <nav aria-label="Menu" className="flex flex-col p-4">
-          {collections.map((collection) => (
+          {[
+            { handle: "shop-all", title: "Shop all plants" },
+            ...collections.filter((c) => !isAllCollection(c.handle)),
+          ].map((collection) => (
             <SheetClose asChild key={collection.handle}>
               <Link to={`/collections/${collection.handle}`} className="font-heading py-2.5 text-xl">
                 {collection.title}

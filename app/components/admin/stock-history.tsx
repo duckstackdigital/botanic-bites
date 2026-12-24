@@ -1,11 +1,11 @@
-import { History } from "lucide-react";
+import { Check, History } from "lucide-react";
 import { Link, useFetcher } from "react-router";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet";
 import { Spinner } from "~/components/ui/spinner";
 import { formatDateTime } from "~/lib/format";
 import type { loader } from "~/routes/admin/inventory";
+import { EmptyList } from "./empty-list";
 
 const REASONS: Record<string, string> = {
   received: "Received",
@@ -16,7 +16,14 @@ const REASONS: Record<string, string> = {
   import: "Imported",
 };
 
-export function StockHistory({ variantId, name }: { variantId: string; name: string }) {
+type Props = {
+  variantId: string;
+  name: string;
+  /** A count was just saved: a tick takes the icon's place for a moment. */
+  saved?: boolean;
+};
+
+export function StockHistory({ variantId, name, saved }: Props) {
   const fetcher = useFetcher<typeof loader>();
   const rows = fetcher.data?.history;
 
@@ -24,7 +31,14 @@ export function StockHistory({ variantId, name }: { variantId: string; name: str
     <Sheet onOpenChange={(open) => open && fetcher.load(`/admin/inventory?history=${variantId}`)}>
       <SheetTrigger asChild>
         <Button type="button" variant="ghost" size="icon" aria-label={`Stock history, ${name}`}>
-          <History aria-hidden />
+          {saved ? (
+            <Check
+              className="text-success motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-50 motion-safe:duration-200"
+              aria-hidden
+            />
+          ) : (
+            <History aria-hidden />
+          )}
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
@@ -38,12 +52,11 @@ export function StockHistory({ variantId, name }: { variantId: string; name: str
               <Spinner /> Loading
             </p>
           ) : rows.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No changes yet</EmptyTitle>
-                <EmptyDescription>Deliveries, sales and corrections will be listed here.</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <EmptyList
+              icon={History}
+              title="No changes yet"
+              text="Deliveries, sales and corrections will be listed here."
+            />
           ) : (
             <ol className="divide-y">
               {rows.map((row) => (

@@ -1,8 +1,12 @@
-import { useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 import { z } from "zod";
+import { useActionToast } from "~/components/admin/action-toast";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
-import { EmptyList, MailStatus, useActionToast } from "~/components/admin/mailroom-parts";
+import { MailroomNav } from "~/components/admin/mailroom-nav";
+import { MailStatus } from "~/components/admin/mailroom-parts";
+import { getOrderPrefix } from "~/components/admin/order-format";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
 import { Button } from "~/components/ui/button";
@@ -31,16 +35,20 @@ export async function loader({ url, context }: Route.LoaderArgs) {
 
   let query = db
     .from("email_outbox")
-    .select("id, to_email, status, last_error, send_after, sent_at, created_at, email_automations(name)", {
-      count: "exact",
-    })
+    .select(
+      "id, to_email, status, last_error, send_after, sent_at, created_at, order_id, orders(number), email_automations(name)",
+      {
+        count: "exact",
+      },
+    )
     .order("created_at", { ascending: false })
     .order("id")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status !== "all") query = query.in("status", group(status));
   if (search) query = query.ilike("to_email", `%${search}%`);
 
-  const [result, failed] = await Promise.all([
+  const [prefix, result, failed] = await Promise.all([
+    getOrderPrefix(db),
     query,
     db.from("email_outbox").select("id", { count: "exact", head: true }).eq("status", "failed"),
   ]);
@@ -55,6 +63,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
       to: String(row.to_email),
       name: row.email_automations?.name ?? "Email",
       status: row.status === "sending" ? "queued" : row.status,
+      order: row.order_id && row.orders ? { id: row.order_id, label: `${prefix}${row.orders.number}` } : null,
       error: row.status === "sent" ? null : row.last_error,
       when: row.sent_at ?? (row.status === "queued" ? row.send_after : row.created_at),
     })),
@@ -83,8 +92,11 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function SentEmails({ loaderData }: Route.ComponentProps) {
   const { rows, page, total, failed, status, search } = loaderData;
+  const retry = useFetcher<typeof action>();
+  useActionToast(retry.data);
   return (
     <>
+      <MailroomNav />
       <PageHeader title="Sent emails" description="Automated emails. Campaign results are on each campaign." />
       <ListToolbar
         placeholder="Search by email address"
@@ -100,10 +112,21 @@ export default function SentEmails({ loaderData }: Route.ComponentProps) {
         rows={rows}
         rowKey={(row) => row.id}
         columns={[
-          { header: "To", primary: true, cell: (row) => <span className="break-all">{row.to}</span> },
-          { header: "Email", cell: (row) => row.name },
+          { header: "To", primary: true, cell: (row) => <span className="wrap-anywhere">{row.to}</span> },
+          { header: "Email", phone: "meta", cell: (row) => row.name },
+          {
+            header: "Order",
+            phone: "end",
+            cell: (row) =>
+              row.order && (
+                <Link to={`/admin/orders/${row.order.id}`} className="inline-flex min-h-11 items-center underline">
+                  {row.order.label}
+                </Link>
+              ),
+          },
           {
             header: "Status",
+            phone: "badge",
             cell: (row) => (
               <div className="grid justify-items-start gap-1">
                 <MailStatus status={row.status} />
@@ -111,8 +134,23 @@ export default function SentEmails({ loaderData }: Route.ComponentProps) {
               </div>
             ),
           },
-          { header: "When", cell: (row) => formatDateTime(row.when) },
-          { header: "Actions", cell: (row) => (row.status === "failed" ? <Retry id={row.id} to={row.to} /> : "–") },
+          { header: "When", phone: "meta", cell: (row) => formatDateTime(row.when) },
+          {
+            header: "Actions",
+            phone: "action",
+            cell: (row) =>
+              row.status === "failed" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={retry.state !== "idle"}
+                  aria-label={`Retry email to ${row.to}`}
+                  onClick={() => retry.submit({ id: row.id }, { method: "post" })}
+                >
+                  Retry
+                </Button>
+              ),
+          },
         ]}
         empty={
           search || status !== "all" ? (
@@ -127,22 +165,5 @@ export default function SentEmails({ loaderData }: Route.ComponentProps) {
       />
       <Pager page={page} pageSize={PAGE_SIZE} total={total} />
     </>
-  );
-}
-
-function Retry({ id, to }: { id: string; to: string }) {
-  const fetcher = useFetcher<typeof action>();
-  useActionToast(fetcher.data);
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="h-11 md:h-8"
-      disabled={fetcher.state !== "idle"}
-      aria-label={`Retry email to ${to}`}
-      onClick={() => fetcher.submit({ id }, { method: "post" })}
-    >
-      Retry
-    </Button>
   );
 }

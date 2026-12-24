@@ -1,7 +1,7 @@
-import { useEffect } from "react";
-import { data, redirect, useFetcher, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { data, redirect, useFetcher } from "react-router";
 import { z } from "zod";
+import { useActionToast } from "~/components/admin/action-toast";
+import { useAddedNotice } from "~/components/admin/editor-notices";
 import { type PageDraft, PageEditor } from "~/components/admin/product-page-editor";
 import { sessionContext } from "~/lib/context.server";
 import { slugify } from "~/lib/format";
@@ -15,6 +15,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 const kindSchema = z.enum(["guide", "page", "policy"]);
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 const notFound = () => new Response("Page not found", { status: 404 });
 
 export async function loader({ params, url, context }: Route.LoaderArgs) {
@@ -85,7 +86,7 @@ export async function action({ request, params, url, context }: Route.ActionArgs
   if (!parsed.success) return reply({ errors: validationErrors(parsed.error) }, 400);
   const input = parsed.data;
   const handle = slugify(input.handle || input.title);
-  if (!handle) return reply({ errors: { handle: "Use letters or numbers in the URL handle" } }, 400);
+  if (!handle) return reply({ errors: { handle: "Use letters or numbers in the web address" } }, 400);
 
   const row = {
     title: input.title,
@@ -98,33 +99,24 @@ export async function action({ request, params, url, context }: Route.ActionArgs
     seo_description: input.seoDescription || null,
   };
   const written = id
-    ? await db.from("pages").update(row).eq("id", id).select("id").single()
+    ? await db.from("pages").update(row).eq("id", id).select("id, kind").single()
     : await db
         .from("pages")
         .insert({ ...row, kind: kindSchema.catch("guide").parse(url.searchParams.get("kind")) })
-        .select("id")
+        .select("id, kind")
         .single();
   if (written.error?.code === "23505") {
-    return reply({ errors: { handle: "Another page of this type already uses this handle" } }, 400);
+    return reply({ errors: { handle: "Another page of this type already uses this web address" } }, 400);
   }
-  const pageId = must(written).id;
-  return id ? reply({ message: "Page saved" }) : redirect(`/admin/content/${pageId}?added=1`);
+  const { id: pageId, kind: savedKind } = must(written);
+  return id ? reply({ message: `${capital(savedKind)} saved` }) : redirect(`/admin/content/${pageId}?added=saved`);
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const fetcher = useFetcher<typeof action>();
-  const [params, setParams] = useSearchParams();
-  const added = params.has("added");
-  const message = fetcher.data?.message;
+  const fetcher = useFetcher<typeof action>({ key: `page-${loaderData.id ?? loaderData.version}` });
+  useActionToast(fetcher.data);
+  const added = useAddedNotice(loaderData.id, { saved: `${capital(loaderData.kind)} saved` });
+  const saved = added || Boolean(fetcher.data?.message);
 
-  useEffect(() => {
-    if (fetcher.data && message) toast.success(message);
-  }, [fetcher.data, message]);
-  useEffect(() => {
-    if (!added) return;
-    toast.success("Page added", { id: "page-added" });
-    setParams({}, { replace: true, preventScrollReset: true });
-  }, [added, setParams]);
-
-  return <PageEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} fetcher={fetcher} />;
+  return <PageEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} saved={saved} fetcher={fetcher} />;
 }

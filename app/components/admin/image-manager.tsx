@@ -1,10 +1,11 @@
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
+import { pluralise } from "~/lib/format";
 import type { ImageDraft } from "~/lib/products.server";
 import { cn } from "~/lib/utils";
 import { uploadImage } from "./image-upload";
@@ -13,6 +14,8 @@ type Props = {
   images: ImageDraft[];
   /** Takes an updater because uploads finish while the owner keeps typing. */
   onChange: (update: (images: ImageDraft[]) => ImageDraft[]) => void;
+  /** How many photos are still on their way, so saving can wait for them. */
+  onUploading?: (count: number) => void;
 };
 
 const move = <T,>(list: T[], from: number, to: number) => {
@@ -21,15 +24,16 @@ const move = <T,>(list: T[], from: number, to: number) => {
   return next;
 };
 
-export function ImageManager({ images, onChange }: Props) {
+export function ImageManager({ images, onChange, onUploading }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [failed, setFailed] = useState<{ file: File; reason: string }[]>([]);
   const [dragged, setDragged] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  useEffect(() => onUploading?.(uploading), [uploading, onUploading]);
 
   async function upload(files: File[]) {
-    setErrors([]);
+    setFailed((current) => current.filter((item) => !files.includes(item.file)));
     setUploading((count) => count + files.length);
     // One at a time keeps the chosen order and is kinder to a weak signal.
     for (const file of files) {
@@ -37,7 +41,8 @@ export function ImageManager({ images, onChange }: Props) {
         const image = await uploadImage(file, "products");
         onChange((current) => [...current, { ...image, alt: "" }]);
       } catch (cause) {
-        setErrors((current) => [...current, cause instanceof Error ? cause.message : "A photo didn't upload."]);
+        const reason = cause instanceof Error ? cause.message : "Check your connection and try again.";
+        setFailed((current) => [...current, { file, reason }]);
       }
       setUploading((count) => count - 1);
     }
@@ -166,12 +171,15 @@ export function ImageManager({ images, onChange }: Props) {
       <p className="sr-only" role="status">
         {announcement}
       </p>
-      {errors.length > 0 && (
-        <ul role="alert" className="text-destructive text-sm">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
+      {failed.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-destructive min-w-0 text-sm">
+            {pluralise(failed.length, "photo")} didn't upload. {failed[0].reason}
+          </p>
+          <Button type="button" variant="outline" onClick={() => void upload(failed.map((item) => item.file))}>
+            Try again
+          </Button>
+        </div>
       )}
     </div>
   );

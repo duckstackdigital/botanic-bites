@@ -2,15 +2,14 @@ import { Copy, Shuffle, Trash2 } from "lucide-react";
 import type { useFetcher } from "react-router";
 import { FormField } from "~/components/form-field";
 import { Button } from "~/components/ui/button";
-import { Spinner } from "~/components/ui/spinner";
 import { pluralise } from "~/lib/format";
+import { ConfirmAction } from "./confirm-action";
 import { type DiscountDraft, randomCode, summarise } from "./discount-rules";
+import { CheckboxField, Section, SelectField, SwitchField } from "./editor-fields";
+import { useDraft, useUnsavedGuard } from "./editor-state";
 import { PageHeader } from "./page-header";
-import { ConfirmAction } from "./product-confirm";
-import { useDraft, useUnsavedGuard } from "./product-draft";
-import { CheckboxField, Section, SelectField, SwitchField } from "./product-fields";
 import { type PickerItem, ProductPicker } from "./product-picker";
-import { ErrorSummary, SaveBar } from "./product-save-bar";
+import { ErrorSummary, SaveBar } from "./save-bar";
 
 type Props = {
   id: string | null;
@@ -18,10 +17,12 @@ type Props = {
   uses: number;
   collections: PickerItem[];
   products: PickerItem[];
+  /** The last save worked. */
+  saved: boolean;
   fetcher: ReturnType<typeof useFetcher<{ errors?: Record<string, string> }>>;
 };
 
-export function DiscountEditor({ id, draft: initial, uses, collections, products, fetcher }: Props) {
+export function DiscountEditor({ id, draft: initial, uses, collections, products, fetcher, saved }: Props) {
   const { draft, set, dirty } = useDraft(initial);
   const busy = fetcher.state !== "idle";
   const blocker = useUnsavedGuard(dirty, busy);
@@ -54,7 +55,8 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
         back={{ to: "/admin/discounts", label: "Discounts" }}
       />
       <ErrorSummary errors={errors} />
-      <p className="bg-accent text-accent-foreground my-4 rounded-lg p-4" role="status">
+      {/* Stays in sight while the conditions further down are filled in. */}
+      <p className="bg-accent text-accent-foreground sticky top-2 z-10 my-4 rounded-lg p-4 shadow-xs" role="status">
         {summary}
       </p>
       <form
@@ -65,7 +67,7 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
           save();
         }}
       >
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <Section title="The discount">
             <SelectField
               label="How shoppers get it"
@@ -95,8 +97,23 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
                 </Button>
               </div>
             )}
-            <FormField label="Title" required hint="Shown in the cart and on the order." {...field("title")} />
-            <SelectField label="Type" value={draft.kind} onChange={(v) => set("kind", v as DiscountDraft["kind"])}>
+            <FormField
+              label="Title"
+              required
+              hint={
+                draft.automatic ? "Shown in the cart and on the order." : "For your own list. Shoppers see the code."
+              }
+              {...field("title")}
+            />
+            <SelectField
+              label="Type"
+              value={draft.kind}
+              onChange={(v) => {
+                set("kind", v as DiscountDraft["kind"]);
+                // 10 percent must not quietly become R10.
+                set("value", "");
+              }}
+            >
               <option value="percentage">Percentage off</option>
               <option value="fixed">Amount off</option>
               <option value="free_shipping">Free delivery</option>
@@ -146,7 +163,7 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
           </Section>
         </div>
 
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <Section title="Conditions">
             <FormField label="Minimum spend (R)" inputMode="decimal" {...field("minSubtotal")} />
             <FormField label="Minimum number of items" inputMode="numeric" {...field("minQuantity")} />
@@ -185,6 +202,7 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
                 title="Delete this discount?"
                 description="The code stops working and its usage record is removed. Past orders keep what they paid. To pause it instead, switch off Active."
                 action="Delete discount"
+                destructive
                 onConfirm={() => fetcher.submit({ intent: "delete" }, { method: "post" })}
               />
             </Section>
@@ -192,8 +210,7 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
         </div>
         <button type="submit" hidden aria-hidden />
       </form>
-      <SaveBar dirty={dirty} blocker={blocker}>
-        {busy && <Spinner />}
+      <SaveBar dirty={dirty} busy={busy} saved={saved} problems={Object.keys(errors ?? {}).length} blocker={blocker}>
         <Button type="button" disabled={busy || (Boolean(id) && !dirty)} onClick={save}>
           Save discount
         </Button>

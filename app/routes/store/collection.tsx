@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { data, Form, Link, useRouteLoaderData, useSubmit } from "react-router";
-import { Breadcrumbs } from "~/components/store/breadcrumbs";
 import { CATALOG_COLUMNS, type CatalogCard } from "~/components/store/catalog.server";
 import { DraftBanner } from "~/components/store/draft-banner";
 import { isAllCollection } from "~/components/store/matching";
@@ -160,8 +159,12 @@ export default function Collection({ loaderData }: Route.ComponentProps) {
   return (
     <div className="container-page py-6 lg:py-10">
       {draft && <DraftBanner />}
-      <Breadcrumbs trail={[{ to: "/collections", label: "Collections" }]} current={title} />
-      <h1 className="text-3xl font-medium lg:text-4xl">{title}</h1>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h1 className="text-3xl font-medium lg:text-4xl">{title}</h1>
+        <p role="status" className="text-muted-foreground">
+          {pluralise(total, "product")}
+        </p>
+      </div>
       {descriptionHtml && (
         <div
           className="rich-text text-muted-foreground mt-3 max-w-prose"
@@ -175,7 +178,7 @@ export default function Collection({ loaderData }: Route.ComponentProps) {
         ref={filters}
         method="get"
         onChange={(event) => submit(event.currentTarget, { preventScrollReset: true })}
-        className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-3 border-y py-3"
+        className="mt-2 mb-5 flex items-center justify-between gap-3"
       >
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" name="in_stock" value="1" defaultChecked={inStock} className="accent-brand size-5" />
@@ -198,9 +201,6 @@ export default function Collection({ loaderData }: Route.ComponentProps) {
       </Form>
 
       <h2 className="sr-only">Products</h2>
-      <p role="status" className="text-muted-foreground mb-4 text-sm">
-        {pluralise(total, "product")}
-      </p>
 
       {products.length ? (
         <ProductGrid products={products} />
@@ -259,11 +259,28 @@ export default function Collection({ loaderData }: Route.ComponentProps) {
 
 function SiblingLinks({ current }: { current: string }) {
   const collections = useRouteLoaderData<StoreLayoutData>("routes/store/layout")?.collections ?? [];
+  const nav = useRef<HTMLElement>(null);
+
+  // On phones the current tab can sit off to the right, which looks like nothing is selected.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when another collection opens
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (active) nav.current?.scrollTo({ left: active.offsetLeft - 16 });
+  }, [current]);
+
   if (collections.length < 2) return null;
+  const links = [
+    { handle: "shop-all", title: "Shop all" },
+    ...collections.filter((collection) => !isAllCollection(collection.handle)),
+  ];
   return (
-    <nav aria-label="Collections" className="no-scrollbar -mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav
+      ref={nav}
+      aria-label="Collections"
+      className="no-scrollbar relative -mx-4 mt-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+    >
       <ul className="flex w-max gap-5">
-        {collections.map((collection) => (
+        {links.map((collection) => (
           <li key={collection.handle}>
             <Link
               to={`/collections/${collection.handle}`}

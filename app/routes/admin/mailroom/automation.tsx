@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { data, type ShouldRevalidateFunctionArgs, useBeforeUnload, useBlocker, useFetcher } from "react-router";
+import { data, type ShouldRevalidateFunctionArgs, useFetcher } from "react-router";
 import { z } from "zod";
-import { useActionToast } from "~/components/admin/mailroom-parts";
+import { useActionToast } from "~/components/admin/action-toast";
+import { Section, SelectField } from "~/components/admin/editor-fields";
+import { useUnsavedGuard } from "~/components/admin/editor-state";
 import { EmailPreview } from "~/components/admin/mailroom-preview";
 import { PageHeader } from "~/components/admin/page-header";
-import { SaveBar } from "~/components/admin/product-save-bar";
+import { SaveBar } from "~/components/admin/save-bar";
 import { FormField } from "~/components/form-field";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -189,10 +191,7 @@ function Editor(props: Route.ComponentProps["loaderData"]) {
   }, [action.data]);
   useActionToast(action.data);
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useBeforeUnload((event) => dirty && event.preventDefault());
+  const blocker = useUnsavedGuard(dirty, action.state !== "idle");
 
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -211,68 +210,82 @@ function Editor(props: Route.ComponentProps["loaderData"]) {
         description={props.description}
         back={{ to: "/admin/mailroom/automations", label: "Automations" }}
       />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="grid min-w-0 content-start gap-4">
-          <FormField label="Subject line" name="subject" required error={errors?.subject} {...field("subject")} />
-          <FormField label="Heading" name="heading" required error={errors?.heading} {...field("heading")} />
-          <FormField
-            multiline
-            label="Message"
-            name="body"
-            rows={6}
-            hint={`You can use ${props.variables.map((v) => `{{${v}}}`).join(" and ")}, **bold** and [links](https://…). Order details and buttons are added for you.`}
-            {...field("body")}
-          />
-          {props.delayed && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="delay">Wait before sending</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="delay"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  className="w-28"
-                  aria-invalid={Boolean(errors?.delay)}
-                  {...field("delay")}
-                />
-                <NativeSelect aria-label="Unit of time" {...field("unit")}>
-                  <NativeSelectOption value="minutes">minutes</NativeSelectOption>
-                  <NativeSelectOption value="hours">hours</NativeSelectOption>
-                  <NativeSelectOption value="days">days</NativeSelectOption>
-                </NativeSelect>
-              </div>
-              {errors?.delay && (
-                <p role="alert" className="text-destructive text-sm">
-                  {errors.delay}
-                </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-4">
+          <Section title="Wording">
+            <FormField label="Subject line" name="subject" required error={errors?.subject} {...field("subject")} />
+            <FormField label="Heading" name="heading" required error={errors?.heading} {...field("heading")} />
+            <FormField
+              multiline
+              label="Message"
+              name="body"
+              rows={6}
+              hint={`You can use ${props.variables.map((v) => `{{${v}}}`).join(" and ")}, **bold** and [links](https://…). Order details and buttons are added for you.`}
+              {...field("body")}
+            />
+          </Section>
+          {(props.delayed || props.hasDiscount) && (
+            <Section title="Timing and discount">
+              {props.delayed && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="delay">Wait before sending</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="delay"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      className="w-28"
+                      aria-invalid={Boolean(errors?.delay)}
+                      {...field("delay")}
+                    />
+                    <NativeSelect aria-label="Unit of time" {...field("unit")}>
+                      <NativeSelectOption value="minutes">minutes</NativeSelectOption>
+                      <NativeSelectOption value="hours">hours</NativeSelectOption>
+                      <NativeSelectOption value="days">days</NativeSelectOption>
+                    </NativeSelect>
+                  </div>
+                  {errors?.delay && (
+                    <p role="alert" className="text-destructive text-sm">
+                      {errors.delay}
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-          {props.hasDiscount && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="discountCode">Discount code to include</Label>
-              <NativeSelect id="discountCode" {...field("discountCode")}>
-                <NativeSelectOption value="">No code</NativeSelectOption>
-                {[...new Set([...props.codes, ...(form.discountCode ? [form.discountCode] : [])])].map((code) => (
-                  <NativeSelectOption key={code} value={code}>
-                    {code}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
+              {props.hasDiscount && (
+                <SelectField
+                  label="Discount code to include"
+                  value={form.discountCode}
+                  onChange={(discountCode) => setForm((previous) => ({ ...previous, discountCode }))}
+                >
+                  <NativeSelectOption value="">No code</NativeSelectOption>
+                  {[...new Set([...props.codes, ...(form.discountCode ? [form.discountCode] : [])])].map((code) => (
+                    <NativeSelectOption key={code} value={code}>
+                      {code}
+                    </NativeSelectOption>
+                  ))}
+                </SelectField>
+              )}
+            </Section>
           )}
         </div>
-        <div className="grid min-w-0 content-start gap-2">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-2">
           <EmailPreview subject={subject} html={html} busy={previewer.state !== "idle"} />
           <p className="text-muted-foreground text-sm">The names, order and plants shown here are examples.</p>
         </div>
       </div>
-      <SaveBar dirty={dirty} blocker={blocker}>
-        <Button variant="outline" className="h-11" disabled={action.state !== "idle"} onClick={() => submit("test")}>
+      <SaveBar
+        dirty={dirty}
+        busy={action.state !== "idle" && action.formData?.get("intent") === "save"}
+        saved={action.data?.saved}
+        savedText="Email saved"
+        problems={Object.keys(errors ?? {}).length}
+        blocker={blocker}
+      >
+        <Button variant="outline" disabled={action.state !== "idle"} onClick={() => submit("test")}>
           Send test to me
         </Button>
-        <Button className="h-11" disabled={action.state !== "idle" || !dirty} onClick={() => submit("save")}>
+        <Button disabled={action.state !== "idle" || !dirty} onClick={() => submit("save")}>
           Save email
         </Button>
       </SaveBar>

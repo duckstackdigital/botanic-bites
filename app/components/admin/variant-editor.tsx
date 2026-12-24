@@ -3,8 +3,8 @@ import { useState } from "react";
 import { FormField } from "~/components/form-field";
 import { Button } from "~/components/ui/button";
 import type { VariantDraft } from "~/lib/products.server";
+import { CheckboxField } from "./editor-fields";
 import { ChipInput } from "./product-chips";
-import { CheckboxField } from "./product-fields";
 
 export type OptionDraft = { name: string; values: string[] };
 
@@ -78,20 +78,20 @@ export function VariantEditor({ options, variants, saved, errors, onChange }: Pr
   const hasOptions = options.some((option) => option.values.length);
   const removed = saved.filter((variant) => !variants.some((v) => v.id === variant.id));
   const [showExtras, setShowExtras] = useState(false);
+  // A problem in a folded field has to be visible to be fixed.
+  const extras = showExtras || Object.keys(errors ?? {}).some((key) => /\.(sku|weight|compareAt)$/.test(key));
+  const toggle = (
+    <Button type="button" variant="link" className="justify-self-start px-0" onClick={() => setShowExtras(!extras)}>
+      {extras ? "Hide SKU, weight and stock settings" : "SKU, weight and stock settings"}
+    </Button>
+  );
 
   return (
     <div className="grid gap-4">
       {!hasOptions && variants[0] && (
         <>
-          <VariantFields variant={variants[0]} index={0} errors={errors} extras={showExtras} patch={patch} />
-          <Button
-            type="button"
-            variant="link"
-            className="justify-self-start px-0"
-            onClick={() => setShowExtras(!showExtras)}
-          >
-            {showExtras ? "Hide SKU, weight and stock settings" : "SKU, weight and stock settings"}
-          </Button>
+          <VariantFields variant={variants[0]} index={0} errors={errors} extras={extras} patch={patch} />
+          {toggle}
         </>
       )}
 
@@ -158,11 +158,12 @@ export function VariantEditor({ options, variants, saved, errors, onChange }: Pr
           {variants.map((variant, index) => (
             <li key={variant.optionValues.join("\u0000")} className="grid gap-3 rounded-lg border p-3">
               <h3 className="font-medium">{variant.optionValues.join(" / ")}</h3>
-              <VariantFields variant={variant} index={index} errors={errors} extras patch={patch} />
+              <VariantFields variant={variant} index={index} errors={errors} extras={extras} inList patch={patch} />
             </li>
           ))}
         </ul>
       )}
+      {hasOptions && toggle}
     </div>
   );
 }
@@ -172,10 +173,14 @@ type FieldsProps = {
   index: number;
   errors?: Record<string, string>;
   extras: boolean;
+  /** One of several sizes, where an empty "was" price is folded away too. */
+  inList?: boolean;
   patch: (index: number, change: Partial<VariantDraft>) => void;
 };
 
-function VariantFields({ variant, index, errors, extras, patch }: FieldsProps) {
+function VariantFields({ variant, index, errors, extras, inList, patch }: FieldsProps) {
+  // Decided once, so clearing the field does not make it vanish while typing.
+  const [hadWasPrice] = useState(variant.compareAt !== "");
   const field = (key: "price" | "compareAt" | "sku" | "stock" | "weight") => ({
     name: `variant-${index}-${key}`,
     value: variant[key],
@@ -186,13 +191,13 @@ function VariantFields({ variant, index, errors, extras, patch }: FieldsProps) {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
       <FormField label="Price (R)" inputMode="decimal" required {...field("price")} />
       <FormField
-        label={variant.trackInventory ? "Stock on hand" : "Stock (not counted)"}
+        label={variant.trackInventory ? "Not sold yet" : "Stock (not counted)"}
         inputMode="numeric"
         required
         placeholder="0"
         {...field("stock")}
       />
-      <FormField label="Was price (R)" inputMode="decimal" {...field("compareAt")} />
+      {(!inList || extras || hadWasPrice) && <FormField label="Was (R)" inputMode="decimal" {...field("compareAt")} />}
       {extras && (
         <>
           <FormField label="SKU" autoCapitalize="characters" {...field("sku")} />

@@ -1,9 +1,11 @@
-import { useId } from "react";
+import { ChevronRight } from "lucide-react";
+import { useId, useRef } from "react";
 import { Link, useFetcher } from "react-router";
 import { z } from "zod";
-import { useActionToast } from "~/components/admin/mailroom-parts";
+import { useActionToast } from "~/components/admin/action-toast";
+import { ConfirmAction } from "~/components/admin/confirm-action";
+import { MailroomNav } from "~/components/admin/mailroom-nav";
 import { PageHeader } from "~/components/admin/page-header";
-import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";
 import { sessionContext } from "~/lib/context.server";
 import { pluralise } from "~/lib/format";
@@ -22,10 +24,21 @@ export function meta() {
 }
 
 const delayLabel = (minutes: number) => {
-  if (minutes === 0) return "Sends straight away";
-  if (minutes % 1440 === 0) return `Sends after ${pluralise(minutes / 1440, "day")}`;
-  if (minutes % 60 === 0) return `Sends after ${pluralise(minutes / 60, "hour")}`;
-  return `Sends after ${pluralise(minutes, "minute")}`;
+  if (minutes === 0) return "Straight away";
+  if (minutes % 1440 === 0) return `After ${pluralise(minutes / 1440, "day")}`;
+  if (minutes % 60 === 0) return `After ${pluralise(minutes / 60, "hour")}`;
+  return `After ${pluralise(minutes, "minute")}`;
+};
+
+/** How each customer email reads in "Stop sending …?". */
+const PLURALS: Record<string, string> = {
+  order_confirmation: "order confirmations",
+  order_shipped: "shipping emails",
+  order_ready_for_pickup: "ready for pickup emails",
+  order_cancelled: "cancellation emails",
+  order_refunded: "refund emails",
+  confirm_subscription: "subscription confirmations",
+  back_in_stock: "back in stock emails",
 };
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -71,6 +84,7 @@ type Automation = Route.ComponentProps["loaderData"]["automations"][number];
 export default function Automations({ loaderData }: Route.ComponentProps) {
   return (
     <>
+      <MailroomNav />
       <PageHeader title="Automations" description="Emails the shop sends on its own." />
       <div className="grid gap-8">
         {GROUPS.map((group) => (
@@ -99,21 +113,29 @@ function AutomationRow({ automation }: { automation: Automation }) {
   useActionToast(fetcher.data);
   const pending = fetcher.formData?.get("enabled");
   const enabled = pending ? pending === "true" : automation.enabled;
+  // Customers would silently stop hearing about their orders, so switching those off asks first.
+  const asks = enabled && automation.category === "transactional";
+  const toggle = (checked: boolean) =>
+    fetcher.submit({ key: automation.key, enabled: String(checked) }, { method: "post" });
+  // A dialog trigger around the switch would overwrite its on/off styling, so the question has its own.
+  const ask = useRef<HTMLButtonElement>(null);
   return (
     <li className="flex items-start gap-3 p-4">
-      <div className="min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1">
         <h3 id={id} className="font-medium">
-          {automation.name}
+          {/* The stretched pseudo-element makes the whole text block the link. */}
+          <Link
+            to={`/admin/mailroom/automations/${automation.key}`}
+            className="flex items-center gap-1 after:absolute after:inset-0"
+          >
+            {automation.name}
+            <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          </Link>
         </h3>
         <p className="text-muted-foreground text-sm">{automation.description}</p>
         <p className="text-muted-foreground mt-1 text-sm">
-          {automation.delay}. {automation.sent} sent in the last 7 days.
+          {automation.delay} · {automation.sent} sent this week
         </p>
-        <Button asChild variant="link" className="h-11 px-0">
-          <Link to={`/admin/mailroom/automations/${automation.key}`} aria-describedby={id}>
-            Edit email
-          </Link>
-        </Button>
       </div>
       {/* The padding around the switch makes a comfortable touch target. */}
       <label htmlFor={`${id}-switch`} className="flex min-h-11 items-center gap-2 pl-2 text-sm">
@@ -122,11 +144,26 @@ function AutomationRow({ automation }: { automation: Automation }) {
           id={`${id}-switch`}
           aria-labelledby={id}
           checked={enabled}
-          onCheckedChange={(checked) =>
-            fetcher.submit({ key: automation.key, enabled: String(checked) }, { method: "post" })
-          }
+          onCheckedChange={(checked) => (asks ? ask.current?.click() : toggle(checked))}
         />
       </label>
+      {automation.category === "transactional" && (
+        <ConfirmAction
+          trigger={
+            <button
+              ref={ask}
+              type="button"
+              tabIndex={-1}
+              aria-label={`Stop sending ${automation.name}`}
+              className="sr-only"
+            />
+          }
+          title={`Stop sending ${PLURALS[automation.key] ?? "this email"}?`}
+          description="Customers will not get this email until you switch it back on."
+          action="Stop sending"
+          onConfirm={() => toggle(false)}
+        />
+      )}
     </li>
   );
 }

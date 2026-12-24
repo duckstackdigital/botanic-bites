@@ -36,7 +36,7 @@ export function StoredImage({ path, alt, sizes, className, priority = false }: P
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
-      className={cn("bg-muted object-cover", className)}
+      className={cn("bg-muted outline-foreground/10 object-cover outline-1 -outline-offset-1", className)}
     />
   );
 }

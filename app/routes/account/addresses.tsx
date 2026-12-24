@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { data, useFetcher } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -17,30 +17,32 @@ import {
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
+import { useFormErrors } from "~/hooks/use-form-errors";
 import { getUser } from "~/lib/auth.server";
-import { addressSchema } from "~/lib/checkout";
+import { addressSchema, optionalPhone } from "~/lib/checkout";
 import { PROVINCES } from "~/lib/constants";
 import { sessionContext } from "~/lib/context.server";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
 import { type Db, must } from "~/lib/supabase.server";
 import type { Route } from "./+types/addresses";
 
-async function findCustomerId(db: Db, userId: string): Promise<string> {
-  return must(await db.from("customers").select("id").eq("user_id", userId).single()).id;
+async function findCustomer(db: Db, userId: string) {
+  return must(await db.from("customers").select("id, first_name, last_name, phone").eq("user_id", userId).single());
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
-  const customerId = await findCustomerId(db, getUser(context).id);
+  const customer = await findCustomer(db, getUser(context).id);
   const addresses = must(
     await db
       .from("addresses")
       .select("*")
-      .eq("customer_id", customerId)
+      .eq("customer_id", customer.id)
       .order("is_default", { ascending: false })
       .order("created_at"),
   );
-  return { addresses };
+  const { id: _, ...person } = customer;
+  return { addresses, person };
 }
 
 const name = (message: string) => z.string().trim().min(1, message).max(100);
@@ -48,14 +50,14 @@ const saveSchema = addressSchema.extend({
   id: z.union([z.uuid(), z.literal("")]),
   first_name: name("Enter a first name"),
   last_name: name("Enter a surname"),
-  phone: z.string().trim().max(20).default(""),
+  phone: optionalPhone,
 });
 
 type Result = { ok: boolean; message?: string; errors?: FieldErrors };
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { db } = context.get(sessionContext);
-  const customerId = await findCustomerId(db, getUser(context).id);
+  const customerId = (await findCustomer(db, getUser(context).id)).id;
   const formData = await request.formData();
   const id = String(formData.get("id") ?? "");
 
@@ -102,9 +104,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 type Address = Route.ComponentProps["loaderData"]["addresses"][number];
+type Person = Route.ComponentProps["loaderData"]["person"];
 
 export default function Addresses({ loaderData }: Route.ComponentProps) {
-  const { addresses } = loaderData;
+  const { addresses, person } = loaderData;
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div className="grid gap-6">
@@ -117,7 +120,7 @@ export default function Addresses({ loaderData }: Route.ComponentProps) {
         )}
       </div>
       {(editing === "new" || addresses.length === 0) && (
-        <AddressForm onDone={() => setEditing(null)} canCancel={addresses.length > 0} />
+        <AddressForm person={person} onDone={() => setEditing(null)} canCancel={addresses.length > 0} />
       )}
       <ul className="grid gap-4 sm:grid-cols-2">
         {addresses.map((address) =>
@@ -191,15 +194,32 @@ function AddressCard({ address, onEdit }: { address: Address; onEdit: () => void
   );
 }
 
-function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone: () => void; canCancel: boolean }) {
+type FormProps = {
+  address?: Address;
+  /** Fills in the name and phone of a new address. */
+  person?: Person;
+  onDone: () => void;
+  canCancel: boolean;
+};
+
+function AddressForm({ address, person, onDone, canCancel }: FormProps) {
   const fetcher = useFetcher<Result>();
-  const errors = fetcher.data?.errors ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+  const { errors, onChange } = useFormErrors(fetcher.data?.errors);
+  const who = address ?? person;
   useResultToast(fetcher.data);
   useEffect(() => {
     if (fetcher.data?.ok) onDone();
+    if (fetcher.data?.errors) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [fetcher.data, onDone]);
   return (
-    <fetcher.Form method="post" noValidate className="bg-card grid gap-4 rounded-lg border p-5">
+    <fetcher.Form
+      ref={formRef}
+      method="post"
+      noValidate
+      onChange={onChange}
+      className="bg-card grid gap-4 rounded-lg border p-5"
+    >
       <h2 className="text-lg font-medium">{address ? "Edit address" : "Add an address"}</h2>
       <input type="hidden" name="id" value={address?.id ?? ""} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -208,7 +228,7 @@ function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone
           name="first_name"
           autoComplete="given-name"
           required
-          defaultValue={address?.first_name}
+          defaultValue={who?.first_name}
           error={errors.first_name}
         />
         <FormField
@@ -216,7 +236,7 @@ function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone
           name="last_name"
           autoComplete="family-name"
           required
-          defaultValue={address?.last_name}
+          defaultValue={who?.last_name}
           error={errors.last_name}
         />
       </div>
@@ -225,7 +245,7 @@ function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone
         name="phone"
         type="tel"
         autoComplete="tel"
-        defaultValue={address?.phone}
+        defaultValue={who?.phone}
         error={errors.phone}
       />
       <FormField
@@ -262,7 +282,7 @@ function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone
         />
       </div>
       <div className="grid grid-cols-[1fr_7rem] gap-4">
-        <div className="grid content-start gap-1.5">
+        <div className="grid content-start gap-1.5 *:data-[slot=native-select-wrapper]:w-full">
           <Label htmlFor="address-province">Province</Label>
           <NativeSelect
             id="address-province"
@@ -271,6 +291,7 @@ function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone
             required
             defaultValue={address?.province ?? ""}
             aria-invalid={Boolean(errors.province)}
+            aria-describedby={errors.province ? "address-province-error" : undefined}
             className="w-full"
           >
             <NativeSelectOption value="">Choose</NativeSelectOption>
@@ -281,7 +302,7 @@ function AddressForm({ address, onDone, canCancel }: { address?: Address; onDone
             ))}
           </NativeSelect>
           {errors.province && (
-            <p role="alert" className="text-destructive text-sm">
+            <p id="address-province-error" role="alert" className="text-destructive text-sm">
               {errors.province}
             </p>
           )}

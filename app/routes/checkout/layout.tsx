@@ -19,9 +19,9 @@ export default function CheckoutLayout({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b">
-        <div className="container-page flex h-16 items-center justify-between">
+        <div className="container-page flex h-14 items-center justify-between">
           <Link to="/" aria-label={`${settings.store_name} home`}>
-            <img src="/brand/logo.png" alt="" width={240} height={240} className="size-12" />
+            <img src="/brand/logo.png" alt="" width={240} height={240} className="size-10" />
           </Link>
           <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
             <Lock className="size-4" aria-hidden /> Secure checkout

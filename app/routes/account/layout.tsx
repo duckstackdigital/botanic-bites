@@ -57,7 +57,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
             className={({ isActive }) =>
               cn(
                 "-mb-px border-b-2 py-3 whitespace-nowrap",
-                isActive ? "border-foreground font-bold" : "text-muted-foreground border-transparent",
+                isActive ? "border-brand" : "text-muted-foreground border-transparent",
               )
             }
           >

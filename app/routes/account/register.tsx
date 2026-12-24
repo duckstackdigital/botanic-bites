@@ -1,10 +1,12 @@
-import { data, Form, Link, redirect } from "react-router";
+import { data, Form, Link, redirect, useSearchParams } from "react-router";
 import { z } from "zod";
 import { AuthPage } from "~/components/account/auth-page";
 import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
+import { useFormErrors } from "~/hooks/use-form-errors";
+import { safeRedirectPath } from "~/lib/auth.server";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { flushOutbox } from "~/lib/email/outbox.server";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
@@ -32,7 +34,7 @@ const schema = z.object({
 
 type Result = { sentTo?: string; errors?: FieldErrors };
 
-export async function action({ request, context }: Route.ActionArgs) {
+export async function action({ request, url, context }: Route.ActionArgs) {
   const { env, ctx } = context.get(cloudflareContext);
   if (await isRateLimited(request, env, "register"))
     return data<Result>({ errors: { form: RATE_LIMIT_MESSAGE } }, { status: 429 });
@@ -42,7 +44,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { error } = await context.get(sessionContext).db.auth.signUp({
     email,
     password,
-    options: { data: { first_name, last_name }, emailRedirectTo: `${env.SITE_URL}/account` },
+    options: {
+      data: { first_name, last_name },
+      emailRedirectTo: `${env.SITE_URL}${safeRedirectPath(url.searchParams.get("next"), "/account")}`,
+    },
   });
   if (error) {
     const weak = error.code === "weak_password";
@@ -64,7 +69,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Register({ actionData }: Route.ComponentProps) {
-  const errors = actionData?.errors ?? {};
+  const { errors, onChange } = useFormErrors(actionData?.errors);
+  const next = useSearchParams()[0].get("next");
+  const login = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   if (actionData?.sentTo) {
     return (
       <AuthPage
@@ -73,7 +80,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
       >
         <p className="text-muted-foreground text-sm">
           Nothing after a few minutes? Look in your spam folder. If you already have an account,{" "}
-          <Link to="/login" className="text-brand underline underline-offset-4">
+          <Link to={login} className="text-brand underline underline-offset-4">
             sign in instead
           </Link>
           .
@@ -83,7 +90,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
   }
   return (
     <AuthPage title="Create an account" intro="Track orders and check out faster next time.">
-      <Form method="post" className="grid gap-5" noValidate>
+      <Form method="post" className="grid gap-5" noValidate onChange={onChange}>
         {errors.form && (
           <p role="alert" className="text-destructive">
             {errors.form}
@@ -127,7 +134,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
       </Form>
       <p className="text-muted-foreground text-center text-sm">
         Already have one?{" "}
-        <Link to="/login" className="text-brand underline underline-offset-4">
+        <Link to={login} className="text-brand underline underline-offset-4">
           Sign in
         </Link>
       </p>

@@ -3,11 +3,11 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { StatusBadge } from "~/components/admin/status-badge";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate } from "~/lib/format";
 import { must } from "~/lib/supabase.server";
@@ -73,25 +73,35 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           { header: "Title", primary: true, cell: (row) => row.title },
           {
             header: "Visibility",
+            phone: "badge",
             cell: (row) => (
-              <StatusBadge tone={row.is_published ? "success" : "neutral"}>
-                {row.is_published ? "Published" : "Hidden"}
-              </StatusBadge>
+              <span className={row.is_published ? "max-md:hidden" : undefined}>
+                <StatusBadge tone={row.is_published ? "success" : "neutral"}>
+                  {row.is_published ? "Published" : "Hidden"}
+                </StatusBadge>
+              </span>
             ),
           },
-          { header: "Last changed", cell: (row) => formatDate(row.updated_at), align: "right" },
+          {
+            header: "Last changed",
+            phone: "meta",
+            align: "right",
+            cell: (row) => (
+              <>
+                <span className="md:hidden">Changed </span>
+                {formatDate(row.updated_at)}
+              </>
+            ),
+          },
         ]}
         empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FileText />
-              </EmptyMedia>
-              <EmptyTitle>{query ? "Nothing matches" : "Nothing here yet"}</EmptyTitle>
-              <EmptyDescription>{query ? "Try another search." : KINDS[kind].empty}</EmptyDescription>
-            </EmptyHeader>
-            {!query && <EmptyContent>{addButton}</EmptyContent>}
-          </Empty>
+          <EmptyList
+            icon={FileText}
+            title={query ? "Nothing matches" : "Nothing here yet"}
+            text={query ? "Try another search." : KINDS[kind].empty}
+          >
+            {!query && addButton}
+          </EmptyList>
         }
       />
     </>

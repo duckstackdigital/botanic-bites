@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, redirect } from "react-router";
 import { z } from "zod";
+import { Dew } from "~/components/store/dew";
 import { Button } from "~/components/ui/button";
-import { Spinner } from "~/components/ui/spinner";
 import { cloudflareContext } from "~/lib/context.server";
 import { formatMoney } from "~/lib/format";
 import { buildPaymentForm, payfastConfig } from "~/lib/payments/payfast.server";
@@ -30,6 +30,7 @@ export async function loader({ params, url, context }: Route.LoaderArgs) {
   const holdUntil = order.reserved_until ? formatTime(order.reserved_until) : null;
   const expired = order.cancelled_at !== null;
   return {
+    token: token.data,
     name,
     totalCents: order.total_cents,
     expired,
@@ -61,13 +62,20 @@ function formatTime(value: string): string {
 }
 
 export default function Pay({ loaderData }: Route.ComponentProps) {
-  const { payment, name, totalCents, cancelled, expired, holdUntil } = loaderData;
+  const { token, payment, name, totalCents, cancelled, expired, holdUntil } = loaderData;
   const formRef = useRef<HTMLFormElement>(null);
   const autoSubmit = payment !== null && !cancelled;
+  const [returned, setReturned] = useState(false);
 
+  // Goes to Payfast once per tab. Pressing Back there lands here again, and must not bounce them straight back.
   useEffect(() => {
-    if (autoSubmit) formRef.current?.submit();
-  }, [autoSubmit]);
+    if (!autoSubmit) return;
+    const onShow = (event: PageTransitionEvent) => event.persisted && setReturned(true);
+    window.addEventListener("pageshow", onShow);
+    if (alreadySent(token)) setReturned(true);
+    else formRef.current?.submit();
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [autoSubmit, token]);
 
   if (expired || !payment) {
     return (
@@ -81,31 +89,56 @@ export default function Pay({ loaderData }: Route.ComponentProps) {
       </Message>
     );
   }
-  return (
-    <Message
-      title={cancelled ? "Your payment wasn't completed" : "Taking you to Payfast"}
-      body={
-        cancelled
-          ? `Nothing has been charged. We're holding your plants${holdUntil ? ` until ${holdUntil}` : ""}, so you can try again or pick another way to pay.`
-          : `Order ${name}, ${formatMoney(totalCents)}. If nothing happens in a few seconds, tap the button.`
+  const busy = autoSubmit && !returned;
+  const hold = `We're holding your plants${holdUntil ? ` until ${holdUntil}` : ""}`;
+  const copy = cancelled
+    ? {
+        title: "Your payment wasn't completed",
+        body: `Nothing has been charged. ${hold}, so you can try again or pick another way to pay.`,
       }
-      busy={autoSubmit}
-    >
+    : returned
+      ? {
+          title: "Did you finish paying?",
+          body: `If you did, don't pay again. Check your order instead. If not, there's still time. ${hold}.`,
+        }
+      : {
+          title: "Taking you to Payfast",
+          body: `Order ${name}, ${formatMoney(totalCents)}. If nothing happens in a few seconds, tap the button.`,
+        };
+  return (
+    <Message title={copy.title} body={copy.body} busy={busy}>
       <form ref={formRef} method="post" action={payment.action}>
         {payment.fields.map(([field, value]) => (
           <input key={field} type="hidden" name={field} value={value} />
         ))}
-        <Button type="submit" size="lg" className="w-full sm:w-auto">
+        <Button type="submit" size="lg" variant={busy ? "outline" : "default"} className="w-full sm:w-auto">
           {cancelled ? `Try again, pay ${formatMoney(totalCents)}` : "Continue to Payfast"}
         </Button>
       </form>
-      {cancelled && (
+      {returned && (
+        <Button asChild size="lg" variant="outline">
+          <Link to={`/orders/${token}?paid=1`}>Check my order</Link>
+        </Button>
+      )}
+      {(cancelled || returned) && (
         <Button asChild size="lg" variant="outline">
           <Link to="/cart">Back to your cart</Link>
         </Button>
       )}
     </Message>
   );
+}
+
+/** True when this tab has already gone to Payfast for this order. Marks it as gone. */
+function alreadySent(token: string): boolean {
+  const key = `pay:${token}`;
+  try {
+    if (sessionStorage.getItem(key)) return true;
+    sessionStorage.setItem(key, "1");
+  } catch {
+    // Storage can be blocked. Going to Payfast matters more than remembering it.
+  }
+  return false;
 }
 
 function Message({
@@ -121,12 +154,10 @@ function Message({
 }) {
   return (
     <div className="container-page grid max-w-xl content-center gap-4 py-16">
-      <h1 className="flex items-center gap-3 text-2xl font-medium">
-        {busy && <Spinner className="size-6" />}
-        {title}
-      </h1>
+      {busy && <Dew className="h-14 w-15" />}
+      <h1 className="text-2xl font-medium">{title}</h1>
       <p className="text-muted-foreground">{body}</p>
-      <div className="mt-2 grid gap-3 sm:flex">{children}</div>
+      <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">{children}</div>
     </div>
   );
 }

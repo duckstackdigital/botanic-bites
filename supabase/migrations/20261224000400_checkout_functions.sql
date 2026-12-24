@@ -67,12 +67,12 @@ begin
         'unit_price_cents', v.price_cents, 'compare_at_price_cents', v.compare_at_price_cents,
         'subtotal_cents', v.price_cents * i.quantity,
         'available', available_units(v),
-        'purchasable', p.status = 'active' and p.published_at <= now(),
+        'purchasable', p.status in ('active', 'unlisted') and p.published_at <= now(),
         'image_path', (select im.path from product_images im where im.product_id = p.id
                        order by (im.variant_id is not distinct from v.id) desc, im.position limit 1)
       ) as line,
       case
-        when p.status <> 'active' or p.published_at > now() or available_units(v) = 0
+        when p.status not in ('active', 'unlisted') or p.published_at > now() or available_units(v) = 0
           then jsonb_build_object('variant_id', v.id, 'title', p.title, 'code', 'sold_out', 'available', 0)
         when available_units(v) < i.quantity
           then jsonb_build_object('variant_id', v.id, 'title', p.title, 'code', 'insufficient_stock', 'available', available_units(v))
@@ -549,7 +549,7 @@ declare
   v_title text;
 begin
   if v_was = v_now then return null; end if;
-  select title into v_title from products where id = new.product_id and status = 'active';
+  select title into v_title from products where id = new.product_id and status in ('active', 'unlisted');
   if not found then return null; end if;
 
   if v_was <= 0 and v_now > 0 then
@@ -762,7 +762,7 @@ begin
     'low_stock', (select coalesce(jsonb_agg(t), '[]') from (
       select v.id as variant_id, p.id as product_id, p.title, case when cardinality(p.option_names) = 0 then '' else v.title end as variant_title, available_units(v) as available
       from product_variants v join products p on p.id = v.product_id
-      where p.status = 'active' and v.track_inventory and not v.allow_backorder
+      where p.status in ('active', 'unlisted') and v.track_inventory and not v.allow_backorder
         and available_units(v) <= (select low_stock_threshold from store_settings)
       order by available_units(v), p.title limit 8) t)
   );

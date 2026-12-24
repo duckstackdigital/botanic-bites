@@ -225,7 +225,12 @@ run(async () => {
       products: products.length,
       variants: products.reduce((sum, product) => sum + product.variants.length, 0),
       images: products.reduce((sum, product) => sum + product.images.length, 0),
-      "active products": products.filter((product) => product.status === "active").length,
+      ...Object.fromEntries(
+        (["active", "unlisted", "draft", "archived"] as const).map((status) => [
+          `  ${status}`,
+          products.filter((product) => product.status === status).length,
+        ]),
+      ),
       collections: collections.length,
     });
   } else {

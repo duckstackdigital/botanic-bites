@@ -38,12 +38,12 @@ begin
         'unit_price_cents', v.price_cents, 'compare_at_price_cents', v.compare_at_price_cents,
         'subtotal_cents', v.price_cents * i.quantity,
         'available', a.units,
-        'purchasable', p.status = 'active' and p.published_at <= now(),
+        'purchasable', p.status in ('active', 'unlisted') and p.published_at <= now(),
         'image_path', (select im.path from product_images im where im.product_id = p.id
                        order by (im.variant_id is not distinct from v.id) desc, im.position limit 1)
       ) as line,
       case
-        when p.status <> 'active' or p.published_at > now() or a.units = 0
+        when p.status not in ('active', 'unlisted') or p.published_at > now() or a.units = 0
           then jsonb_build_object('variant_id', v.id, 'title', p.title, 'code', 'sold_out', 'available', 0)
         when a.units < i.quantity
           then jsonb_build_object('variant_id', v.id, 'title', p.title, 'code', 'insufficient_stock', 'available', a.units)
@@ -157,7 +157,7 @@ create or replace function public.products_before_write() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
-  if new.status = 'active' and new.published_at is null then
+  if new.status in ('active', 'unlisted') and new.published_at is null then
     new.published_at = now();
   end if;
   new.search_text = translate(lower(concat_ws(' ', new.title, new.product_type, array_to_string(new.tags, ' '),

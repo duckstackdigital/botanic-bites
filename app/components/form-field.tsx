@@ -12,7 +12,8 @@ type Props =
 /** Label, control, hint and error, wired together for screen readers. */
 export function FormField({ label, name, error, hint, className, ...props }: Props) {
   const id = useId();
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+  const showHint = Boolean(hint) && !error;
+  const describedBy = [showHint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   const shared = { id, name, "aria-invalid": Boolean(error), "aria-describedby": describedBy };
   const { multiline, ...rest } = props;
   return (
@@ -26,7 +27,7 @@ export function FormField({ label, name, error, hint, className, ...props }: Pro
       ) : (
         <Input {...shared} {...(rest as React.ComponentProps<typeof Input>)} />
       )}
-      {hint && (
+      {showHint && (
         <p id={`${id}-hint`} className="text-muted-foreground text-sm">
           {hint}
         </p>

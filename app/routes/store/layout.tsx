@@ -9,18 +9,19 @@ import type { Route } from "./+types/layout";
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const { db } = context.get(sessionContext);
-  const [settings, cartCount, collections] = await Promise.all([
+  const [settings, cartCount, collections, delivery] = await Promise.all([
     getPublicSettings(env),
     getCartCount(request, env),
     db.from("collections").select("handle, title").eq("is_published", true).order("position").order("title"),
+    db.from("shipping_methods").select("kind, price_cents, free_over_cents").eq("is_active", true).order("position"),
   ]);
-  return { settings, cartCount, collections: collections.data ?? [] };
+  return { settings, cartCount, collections: collections.data ?? [], delivery: delivery.data ?? [] };
 }
 
 export type StoreLayoutData = Awaited<ReturnType<typeof loader>>;
 
 export default function StoreLayout({ loaderData }: Route.ComponentProps) {
-  const { settings, cartCount, collections } = loaderData;
+  const { settings, cartCount, collections, delivery } = loaderData;
   return (
     <div className="flex min-h-svh flex-col">
       <a
@@ -36,7 +37,7 @@ export default function StoreLayout({ loaderData }: Route.ComponentProps) {
       <main id="content" className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter settings={settings} collections={collections} />
+      <SiteFooter settings={settings} collections={collections} delivery={delivery} />
     </div>
   );
 }

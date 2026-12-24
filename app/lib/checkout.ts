@@ -10,6 +10,9 @@ const phone = z
   .transform((value) => value.replace(/[\s()-]/g, "").replace(/^(\+27|0027)/, "0"))
   .refine((value) => /^0\d{9}$/.test(value), "Enter a 10-digit phone number, like 082 123 4567");
 
+/** For profiles and saved addresses, where a phone number may be left out. */
+export const optionalPhone = z.union([z.string().trim().length(0), phone]).default("");
+
 export const contactSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter an email address, like name@example.com")),
   accepts_marketing: z.literal("on").optional().transform(Boolean),
@@ -35,6 +38,8 @@ export const addressSchema = z.object({
     .trim()
     .regex(/^\d{4}$/, "Enter the 4-digit postal code"),
 });
+
+export type DeliveryAddress = z.infer<typeof addressSchema>;
 
 export const pickupCheckoutSchema = base;
 export const deliveryCheckoutSchema = base.extend(addressSchema.shape);

@@ -1,13 +1,13 @@
 import { Users } from "lucide-react";
 import { redirect } from "react-router";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { customerName, personFilter, searchWords } from "~/components/admin/order-format";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
-import { formatDate, formatMoney } from "~/lib/format";
+import { formatDate, formatMoney, pluralise } from "~/lib/format";
 import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/customers";
 
@@ -84,23 +84,31 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
         href={(customer) => `/admin/customers/${customer.id}`}
         columns={[
           { header: "Name", primary: true, cell: (c) => customerName(c) },
-          { header: "Email", cell: (c) => <span className="break-all">{c.email}</span> },
+          { header: "Email", phone: "meta", cell: (c) => c.email },
           { header: "Added", cell: (c) => formatDate(c.created_at) },
-          { header: "Orders", align: "right", cell: (c) => c.orders },
-          { header: "Spent", align: "right", cell: (c) => formatMoney(c.spent) },
+          {
+            header: "Orders",
+            phone: "meta",
+            align: "right",
+            cell: (c) => (
+              <>
+                <span className="md:hidden">{pluralise(c.orders, "order")}</span>
+                <span className="max-md:hidden">{c.orders}</span>
+              </>
+            ),
+          },
+          { header: "Spent", phone: "end", align: "right", cell: (c) => formatMoney(c.spent) },
         ]}
         empty={
-          <Empty className="border">
-            <EmptyHeader>
-              <Users className="text-muted-foreground size-8" strokeWidth={1.25} aria-hidden />
-              <EmptyTitle>No customers here</EmptyTitle>
-              <EmptyDescription>
-                {search
-                  ? "Try part of their email address."
-                  : "Customers appear after they check out or create an account."}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyList
+            icon={Users}
+            title="No customers here"
+            text={
+              search
+                ? "Try part of their email address."
+                : "Customers appear after they check out or create an account."
+            }
+          />
         }
       />
       <Pager page={page} pageSize={PAGE_SIZE} total={total} />

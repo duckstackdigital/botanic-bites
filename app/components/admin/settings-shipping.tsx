@@ -5,14 +5,14 @@ import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Label } from "~/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "~/components/ui/sheet";
 import { Switch } from "~/components/ui/switch";
 import { PROVINCES } from "~/lib/constants";
 import { centsToInput, formatMoney } from "~/lib/format";
-import { useResultToast } from "./order-toast";
+import { type ActionResult, useActionToast } from "./action-toast";
+import { EmptyList } from "./empty-list";
 import { StatusBadge } from "./status-badge";
 
 export type ShippingMethod = {
@@ -27,15 +27,15 @@ export type ShippingMethod = {
   is_active: boolean;
 };
 
-type Result = { ok?: string; error?: string; errors?: Record<string, string> };
+type Result = ActionResult & { errors?: Record<string, string> };
 
 function MethodForm({ method, onDone }: { method: ShippingMethod | null; onDone: () => void }) {
   const fetcher = useFetcher<Result>();
   const kindId = useId();
   const errors = fetcher.data?.errors ?? {};
-  useResultToast(fetcher.data);
+  useActionToast(fetcher.data);
   useEffect(() => {
-    if (fetcher.data?.ok) onDone();
+    if (fetcher.data?.message) onDone();
   }, [fetcher.data, onDone]);
 
   return (
@@ -49,7 +49,7 @@ function MethodForm({ method, onDone }: { method: ShippingMethod | null; onDone:
         defaultValue={method?.description}
         hint="Shown under the name at checkout."
       />
-      <div className="grid gap-1.5">
+      <div className="grid gap-1.5 [&_[data-slot=native-select-wrapper]]:w-full">
         <Label htmlFor={kindId}>Type</Label>
         <NativeSelect id={kindId} name="kind" defaultValue={method?.kind ?? "delivery"} className="w-full">
           <NativeSelectOption value="delivery">Delivery</NativeSelectOption>
@@ -104,7 +104,7 @@ export function ShippingMethods({ methods, readOnly }: { methods: ShippingMethod
   // undefined = closed, null = adding a new one.
   const [editing, setEditing] = useState<ShippingMethod | null | undefined>(undefined);
   const fetcher = useFetcher<Result>();
-  useResultToast(fetcher.data);
+  useActionToast(fetcher.data);
   const busy = fetcher.state !== "idle";
   const [close] = useState(() => () => setEditing(undefined));
 
@@ -123,13 +123,7 @@ export function ShippingMethods({ methods, readOnly }: { methods: ShippingMethod
       </div>
 
       {methods.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <Truck className="text-muted-foreground size-8" strokeWidth={1.25} aria-hidden />
-            <EmptyTitle>No shipping methods</EmptyTitle>
-            <EmptyDescription>Customers cannot check out until you add one.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyList icon={Truck} title="No shipping methods" text="Customers cannot check out until you add one." />
       ) : (
         <ul className="bg-card divide-y rounded-lg border">
           {methods.map((method, index) => (

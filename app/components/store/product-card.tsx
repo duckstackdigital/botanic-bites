@@ -1,8 +1,9 @@
 import { Link } from "react-router";
-import { StoredImage } from "~/components/stored-image";
 import { Badge } from "~/components/ui/badge";
 import { formatMoney } from "~/lib/format";
 import { cn } from "~/lib/utils";
+import { PlantName } from "./plant-name";
+import { CardPhoto } from "./product-photo";
 
 /** Row shape of the storefront_products view, limited to what a card shows. */
 export type ProductCardData = {
@@ -25,16 +26,12 @@ export function ProductCard({ product, priority }: { product: ProductCardData; p
   const onSale = product.in_stock && product.compare_at_price_cents != null;
   return (
     <article className="group relative flex flex-col">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-lg">
-        <StoredImage
+      <div className="relative">
+        <CardPhoto
           path={product.image_path}
           alt={product.image_alt || product.title}
-          sizes="(min-width: 80rem) 19rem, (min-width: 48rem) 30vw, 50vw"
+          handle={product.handle}
           priority={priority}
-          className={cn(
-            "size-full transition-transform duration-500 group-hover:scale-[1.03]",
-            !product.in_stock && "opacity-60 grayscale-[0.4]",
-          )}
         />
         {!product.in_stock ? (
           <Badge variant="secondary" className="absolute top-2 left-2">
@@ -49,12 +46,17 @@ export function ProductCard({ product, priority }: { product: ProductCardData; p
         ) : null}
       </div>
       <h3 className="mt-3 font-sans text-[0.95rem] leading-snug text-pretty">
-        <Link to={`/products/${product.handle}`} prefetch="intent" className="after:absolute after:inset-0">
-          {product.title}
+        <Link
+          to={`/products/${product.handle}`}
+          prefetch="intent"
+          viewTransition
+          className="underline-offset-4 group-hover:underline after:absolute after:inset-0"
+        >
+          <PlantName title={product.title} />
         </Link>
       </h3>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-        <span className={cn("font-bold", onSale && "text-highlight")}>
+        <span className={cn(product.in_stock ? "font-bold" : "text-muted-foreground", onSale && "text-highlight")}>
           {product.price_max_cents > product.price_min_cents && "From "}
           {formatMoney(product.price_min_cents)}
         </span>

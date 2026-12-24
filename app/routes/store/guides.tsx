@@ -1,5 +1,11 @@
 import { Link } from "react-router";
-import { publishedGuides } from "~/components/store/catalog.server";
+import {
+  allCards,
+  publishedCollections,
+  publishedGuides,
+  toTiles,
+  withPlantPhotos,
+} from "~/components/store/catalog.server";
 import { GuideList } from "~/components/store/guide-list";
 import { Button } from "~/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
@@ -8,7 +14,13 @@ import { seo } from "~/lib/seo";
 import type { Route } from "./+types/guides";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  return { guides: await publishedGuides(context.get(sessionContext).db) };
+  const { db } = context.get(sessionContext);
+  const [guides, collections, products] = await Promise.all([
+    publishedGuides(db),
+    publishedCollections(db),
+    allCards(db),
+  ]);
+  return { guides: withPlantPhotos(guides, toTiles(collections, products)) };
 }
 
 export function meta({ matches }: Route.MetaArgs) {

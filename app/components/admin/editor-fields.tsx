@@ -8,7 +8,7 @@ import { Switch } from "~/components/ui/switch";
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="bg-card grid content-start gap-4 rounded-xl border p-4 sm:p-5">
+    <section aria-labelledby={id} className="bg-card grid grid-cols-1 content-start gap-4 rounded-lg border p-4 sm:p-5">
       <h2 id={id} className="text-lg font-medium">
         {title}
       </h2>
@@ -52,7 +52,7 @@ type SelectProps = Omit<React.ComponentProps<typeof NativeSelect>, "onChange"> &
 export function SelectField({ label, onChange, children, ...props }: SelectProps) {
   const id = useId();
   return (
-    <div className="grid content-start gap-1.5">
+    <div className="grid content-start gap-1.5 [&_[data-slot=native-select-wrapper]]:w-full">
       <Label htmlFor={id}>{label}</Label>
       <NativeSelect id={id} {...props} onChange={(event) => onChange(event.target.value)} className="w-full">
         {children}

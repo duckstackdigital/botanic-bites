@@ -15,3 +15,6 @@ export const UNLIMITED_STOCK = 9999;
 
 /** Largest quantity of one variant per cart, matching the database check. */
 export const MAX_LINE_QUANTITY = 99;
+
+/** A collection with this address becomes the place beginners are sent to. The shop works without it. */
+export const BEGINNER_COLLECTION = "good-first-plants";

@@ -1,19 +1,23 @@
 import { data, Link, type ShouldRevalidateFunctionArgs, useRouteLoaderData, useSearchParams } from "react-router";
 import { Breadcrumbs } from "~/components/store/breadcrumbs";
-import { AddToCartForm, MobileBuyBar, StockAlertForm, useAddToCart } from "~/components/store/buy-box";
+import { AddToCartForm, MobileBuyBar, StockAlertForm, useAddToCart, useStockAlert } from "~/components/store/buy-box";
 import { allCards, publishedCollections, publishedGuides } from "~/components/store/catalog.server";
 import { DraftBanner } from "~/components/store/draft-banner";
 import { isAllCollection, mentions } from "~/components/store/matching";
 import { publicImageUrl } from "~/components/store/media.server";
 import { StoreErrorBoundary } from "~/components/store/not-found-view";
+import { OnChange } from "~/components/store/on-change";
+import { PlantName } from "~/components/store/plant-name";
 import { ProductGrid } from "~/components/store/product-card";
 import { ProductGallery } from "~/components/store/product-gallery";
 import { VariantPicker } from "~/components/store/variant-picker";
 import { pickVariant, type Variant } from "~/components/store/variants";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
+import { canCollect, courierNote } from "~/lib/delivery";
 import { formatMoney } from "~/lib/format";
 import { htmlToText } from "~/lib/sanitize";
 import { absoluteUrl, breadcrumbJsonLd, seo, truncate } from "~/lib/seo";
+import { cn } from "~/lib/utils";
 import type { StoreLayoutData } from "~/routes/store/layout";
 import type { Route } from "./+types/product";
 
@@ -47,7 +51,8 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   // Row level security hides drafts from shoppers, so anything returned here may be shown.
   if (!product?.product_variants.length) throw data(null, { status: 404 });
 
-  const draft = product.status !== "active" || !product.published_at || new Date(product.published_at) > new Date();
+  const live = Boolean(product.published_at && new Date(product.published_at) <= new Date());
+  const draft = !live || !["active", "unlisted"].includes(product.status);
   const memberOf = new Set(catalog.find((card) => card.id === product.id)?.collection_handles);
   const ownCollections = collections.filter((c) => memberOf.has(c.handle) && !isAllCollection(c.handle));
   const collection = ownCollections[0] ?? null;
@@ -72,6 +77,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       images: product.product_images.map(({ variant_id, ...image }) => ({ ...image, variantId: variant_id })),
     },
     draft,
+    unlisted: product.status === "unlisted",
     collection: collection && { handle: collection.handle, title: collection.title },
     guide: guide ? { handle: guide.handle, title: guide.title } : null,
     related,
@@ -97,11 +103,11 @@ export function shouldRevalidate({
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   if (!loaderData) return [{ title: "Not found | Botanic Bites" }];
   const { siteUrl } = matches[0].loaderData;
-  const { product, collection, draft } = loaderData;
+  const { product, collection, draft, unlisted } = loaderData;
   const { title, description, images } = loaderData.meta;
   const path = `/products/${product.handle}`;
   return [
-    ...seo({ title, description, path, siteUrl, image: images[0], type: "product", noindex: draft }),
+    ...seo({ title, description, path, siteUrl, image: images[0], type: "product", noindex: draft || unlisted }),
     {
       "script:ld+json": {
         "@context": "https://schema.org",
@@ -139,7 +145,7 @@ function ProductView({ product, draft, collection, guide, related }: Route.Compo
   const [params, setParams] = useSearchParams();
   const variant = pickVariant(product.variants, params);
   const cart = useAddToCart();
-  const alertFormId = "stock-alert";
+  const alert = useStockAlert(variant.id);
   const soldOut = variant.available_units === 0;
   const compareAt =
     variant.compare_at_price_cents && variant.compare_at_price_cents > variant.price_cents
@@ -160,22 +166,43 @@ function ProductView({ product, draft, collection, guide, related }: Route.Compo
 
       {/* The phone action bar sticks while this block is on screen. */}
       <div>
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12">
-          <ProductGallery images={product.images} title={product.title} variantId={variant.id} />
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-12">
+          <ProductGallery
+            images={product.images}
+            title={product.title}
+            handle={product.handle}
+            variantId={variant.id}
+          />
 
           <div className="grid content-start gap-5">
             <div>
-              <h1 className="text-2xl font-medium sm:text-3xl">{product.title}</h1>
+              <h1 className="font-sans text-3xl leading-tight font-normal">
+                <PlantName title={product.title} />
+              </h1>
               <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-2xl tabular-nums">
-                <span className={compareAt ? "text-highlight font-bold" : "font-bold"}>
+                <OnChange
+                  value={variant.price_cents}
+                  effect="fade-in-0 duration-150"
+                  className={cn("font-bold", compareAt && "text-highlight")}
+                >
                   {formatMoney(variant.price_cents)}
-                </span>
+                </OnChange>
                 {compareAt && (
                   <s className="text-muted-foreground text-lg">
                     <span className="sr-only">Was </span>
                     {formatMoney(compareAt)}
                   </s>
                 )}
+                <span
+                  role="status"
+                  className={cn("text-base empty:hidden", soldOut ? "text-muted-foreground" : "text-warning")}
+                >
+                  {soldOut
+                    ? "Sold out"
+                    : variant.available_units <= LOW_STOCK
+                      ? `Only ${variant.available_units} left`
+                      : ""}
+                </span>
               </p>
             </div>
 
@@ -186,34 +213,21 @@ function ProductView({ product, draft, collection, guide, related }: Route.Compo
               onSelect={(next) => setParams({ variant: next.id }, { replace: true, preventScrollReset: true })}
             />
 
-            <p role="status" className="text-warning font-bold empty:hidden">
-              {!soldOut && variant.available_units <= LOW_STOCK ? `Only ${variant.available_units} left` : ""}
-            </p>
-
             {soldOut ? (
-              <StockAlertForm key={variant.id} id={alertFormId} variantId={variant.id} />
+              <StockAlertForm key={variant.id} {...alert} variantId={variant.id} />
             ) : (
               <AddToCartForm key={variant.id} {...cart} variant={variant} />
             )}
-
-            <Fulfilment />
 
             {product.descriptionHtml && (
               <div className="rich-text" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
             )}
 
-            {guide && (
-              <p className="border-t pt-4">
-                Care guide:{" "}
-                <Link to={`/care-guides/${guide.handle}`} className="text-brand underline underline-offset-4">
-                  {guide.title}
-                </Link>
-              </p>
-            )}
+            <GoodToKnow guide={guide} />
           </div>
         </div>
 
-        <MobileBuyBar {...cart} variant={variant} alertFormId={alertFormId} />
+        <MobileBuyBar {...cart} variant={variant} alert={alert} />
       </div>
 
       {related.length > 0 && (
@@ -226,25 +240,43 @@ function ProductView({ product, draft, collection, guide, related }: Route.Compo
   );
 }
 
-function Fulfilment() {
-  const settings = useRouteLoaderData<StoreLayoutData>("routes/store/layout")?.settings;
-  if (!settings) return null;
+/** What a first-time buyer worries about, in one list below the description. */
+function GoodToKnow({ guide }: { guide: { handle: string; title: string } | null }) {
+  const layout = useRouteLoaderData<StoreLayoutData>("routes/store/layout");
+  if (!layout) return null;
+  const { settings, delivery } = layout;
   return (
-    <dl className="grid gap-3 border-y py-4 text-sm">
-      {settings.dispatch_note && (
-        <div>
-          <dt className="font-bold">Delivery</dt>
-          <dd className="text-muted-foreground">{settings.dispatch_note}</dd>
-        </div>
+    <dl className="grid gap-4 border-t pt-5">
+      <Fact term="Delivery">
+        {courierNote(delivery)} {settings.dispatch_note}
+      </Fact>
+      {canCollect(delivery) && settings.pickup_address && (
+        <Fact term={`Collect for free from ${settings.pickup_name || "us"}`}>
+          {settings.pickup_address}. {settings.pickup_hours}
+        </Fact>
       )}
-      {settings.pickup_address && (
-        <div>
-          <dt className="font-bold">Collect from {settings.pickup_name || "us"}</dt>
-          <dd className="text-muted-foreground">
-            {settings.pickup_address}. {settings.pickup_hours}
-          </dd>
-        </div>
+      <Fact term="Damaged on arrival?">
+        Send us photos within 12 hours and we'll sort it out.{" "}
+        <Link to="/policies/refund-policy" className="text-brand underline underline-offset-4">
+          Refunds and returns
+        </Link>
+      </Fact>
+      {guide && (
+        <Fact term="Care guide">
+          <Link to={`/care-guides/${guide.handle}`} className="text-brand underline underline-offset-4">
+            {guide.title}
+          </Link>
+        </Fact>
       )}
     </dl>
+  );
+}
+
+function Fact({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="font-bold">{term}</dt>
+      <dd className="text-muted-foreground mt-0.5">{children}</dd>
+    </div>
   );
 }

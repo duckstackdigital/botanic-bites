@@ -1,9 +1,9 @@
-import { useEffect } from "react";
-import { data, redirect, useFetcher, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { data, redirect, useFetcher } from "react-router";
 import { z } from "zod";
+import { useActionToast } from "~/components/admin/action-toast";
 import { DiscountEditor } from "~/components/admin/discount-editor";
 import type { DiscountDraft } from "~/components/admin/discount-rules";
+import { useAddedNotice } from "~/components/admin/editor-notices";
 import { sessionContext } from "~/lib/context.server";
 import { centsToInput, fromLocalInput, parseMoney, toLocalInput } from "~/lib/format";
 import { readJson, validationErrors } from "~/lib/products.server";
@@ -38,7 +38,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     code: "",
     title: "",
     kind: "percentage",
-    value: "10",
+    value: "",
     appliesTo: "all",
     collectionIds: [],
     productIds: [],
@@ -175,7 +175,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     must(await db.from("discounts").delete().eq("id", id).select("id"));
     return redirect("/admin/discounts?deleted=1");
   }
-  if (intent === "duplicate" && id) return redirect(`/admin/discounts/${await duplicate(db, id)}?added=1`);
+  if (intent === "duplicate" && id) return redirect(`/admin/discounts/${await duplicate(db, id)}?added=copy`);
 
   const parsed = schema.safeParse(readJson(form.get("discount")));
   if (!parsed.success) return reply({ errors: validationErrors(parsed.error) }, 400);
@@ -205,23 +205,16 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (written.error?.code === "23505")
     return reply({ errors: { code: "Another discount already uses this code" } }, 400);
   const discountId = must(written).id;
-  return id ? reply({ message: "Discount saved" }) : redirect(`/admin/discounts/${discountId}?added=1`);
+  return id ? reply({ message: "Discount saved" }) : redirect(`/admin/discounts/${discountId}?added=saved`);
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const fetcher = useFetcher<typeof action>();
-  const [params, setParams] = useSearchParams();
-  const added = params.has("added");
-  const message = fetcher.data?.message;
+  const fetcher = useFetcher<typeof action>({ key: `discount-${loaderData.id ?? "new"}` });
+  useActionToast(fetcher.data);
+  const added = useAddedNotice(loaderData.id, { saved: "Discount saved", copy: "Discount duplicated" });
+  const saved = added || Boolean(fetcher.data?.message);
 
-  useEffect(() => {
-    if (fetcher.data && message) toast.success(message);
-  }, [fetcher.data, message]);
-  useEffect(() => {
-    if (!added) return;
-    toast.success("Discount added", { id: "discount-added" });
-    setParams({}, { replace: true, preventScrollReset: true });
-  }, [added, setParams]);
-
-  return <DiscountEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} fetcher={fetcher} />;
+  return (
+    <DiscountEditor key={`${loaderData.id}:${loaderData.version}`} {...loaderData} saved={saved} fetcher={fetcher} />
+  );
 }

@@ -3,13 +3,14 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { StatusBadge } from "~/components/admin/status-badge";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
+import { pluralise } from "~/lib/format";
 import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/collections";
 
@@ -66,30 +67,40 @@ export default function Page({ loaderData }: Route.ComponentProps) {
               </span>
             ),
           },
-          { header: "Products", cell: (row) => row.collection_products[0]?.count ?? 0 },
+          {
+            header: "Products",
+            phone: "meta",
+            cell: (row) => {
+              const count = row.collection_products[0]?.count ?? 0;
+              return (
+                <>
+                  <span className="max-md:hidden">{count}</span>
+                  <span className="md:hidden">{pluralise(count, "product")}</span>
+                </>
+              );
+            },
+          },
           {
             header: "Visibility",
+            phone: "badge",
             cell: (row) => (
-              <StatusBadge tone={row.is_published ? "success" : "neutral"}>
-                {row.is_published ? "Published" : "Hidden"}
-              </StatusBadge>
+              <span className={row.is_published ? "max-md:hidden" : undefined}>
+                <StatusBadge tone={row.is_published ? "success" : "neutral"}>
+                  {row.is_published ? "Published" : "Hidden"}
+                </StatusBadge>
+              </span>
             ),
           },
           { header: "Position", cell: (row) => row.position, align: "right" },
         ]}
         empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FolderOpen />
-              </EmptyMedia>
-              <EmptyTitle>{loaderData.query ? "No collections match" : "No collections yet"}</EmptyTitle>
-              <EmptyDescription>
-                {loaderData.query ? "Try another search." : "Group plants so shoppers can find them, such as Sundews."}
-              </EmptyDescription>
-            </EmptyHeader>
-            {!loaderData.query && <EmptyContent>{addButton}</EmptyContent>}
-          </Empty>
+          <EmptyList
+            icon={FolderOpen}
+            title={loaderData.query ? "No collections match" : "No collections yet"}
+            text={loaderData.query ? "Try another search." : "Group plants so shoppers can find them, such as Sundews."}
+          >
+            {!loaderData.query && addButton}
+          </EmptyList>
         }
       />
     </>

@@ -12,10 +12,7 @@ const schema = z.object({
   company: z.string().optional(),
 });
 
-export type StockAlertResult = { ok: boolean; message: string };
-
-const DONE: StockAlertResult = { ok: true, message: "We'll email you when it's back." };
-const fail = (message: string, status: number) => data<StockAlertResult>({ ok: false, message }, { status });
+export type StockAlertResult = { ok: boolean; message: string; variantId: string };
 
 export function loader() {
   return redirect("/");
@@ -23,9 +20,14 @@ export function loader() {
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
-  const form = parseForm(schema, await request.formData());
+  const formData = await request.formData();
+  const variantId = String(formData.get("variantId"));
+  const fail = (message: string, status: number) =>
+    data<StockAlertResult>({ ok: false, message, variantId }, { status });
+  const form = parseForm(schema, formData);
   if (!form.ok) return fail(Object.values(form.errors)[0] ?? "Check the form and try again.", 400);
-  if (form.data.company) return data(DONE);
+  const done: StockAlertResult = { ok: true, message: `We'll email ${form.data.email} when it's back.`, variantId };
+  if (form.data.company) return data(done);
   if (!(await withinFormLimit(env, request))) return fail(TOO_MANY, 429);
 
   const { error } = await createServiceClient(env)
@@ -36,5 +38,5 @@ export async function action({ request, context }: Route.ActionArgs) {
     console.error("stock alert failed", error.message);
     return fail("We couldn't save that. Please try again.", 500);
   }
-  return data(DONE);
+  return data(done);
 }

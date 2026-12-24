@@ -11,14 +11,17 @@ export function useDraft<T extends object>(initial: T) {
 
 /**
  * Stops unsaved work being lost on navigation or reload. `busy` is true while
- * the page's own save, duplicate or delete is redirecting.
+ * the page's own save, duplicate or delete is redirecting. Set `tabs` when
+ * the page's tabs or filters live in the address and switching them loses work.
  */
-export function useUnsavedGuard(dirty: boolean, busy: boolean) {
+export function useUnsavedGuard(dirty: boolean, busy = false, tabs = false) {
   const state = useRef({ dirty, busy });
   state.current = { dirty, busy };
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      state.current.dirty && !state.current.busy && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation: from, nextLocation: to }) =>
+      state.current.dirty &&
+      !state.current.busy &&
+      (from.pathname !== to.pathname || (tabs && from.search !== to.search)),
   );
   useEffect(() => {
     if (!dirty) return;

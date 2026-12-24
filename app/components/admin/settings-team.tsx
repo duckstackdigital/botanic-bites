@@ -2,28 +2,18 @@ import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
 import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
-import { type ActionResult, useResultToast } from "./order-toast";
+import { type ActionResult, useActionToast } from "./action-toast";
+import { ConfirmAction } from "./confirm-action";
 
 export type TeamMember = { user_id: string; role: string; email: string; isYou: boolean };
 
 export function Team({ team, readOnly }: { team: TeamMember[]; readOnly: boolean }) {
   const fetcher = useFetcher<ActionResult>();
   const form = useRef<HTMLFormElement>(null);
-  useResultToast(fetcher.data);
+  useActionToast(fetcher.data);
   useEffect(() => {
-    if (fetcher.data?.ok) form.current?.reset();
+    if (fetcher.data?.message) form.current?.reset();
   }, [fetcher.data]);
 
   return (
@@ -39,32 +29,20 @@ export function Team({ team, readOnly }: { team: TeamMember[]; readOnly: boolean
               </p>
             </div>
             {!readOnly && !member.isYou && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
+              <ConfirmAction
+                trigger={
                   <Button variant="ghost" className="text-destructive">
                     Remove
                   </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Remove this person?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {member.email} loses access to the admin straight away.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Keep</AlertDialogCancel>
-                    <AlertDialogAction
-                      variant="destructive"
-                      onClick={() =>
-                        fetcher.submit({ intent: "staff-remove", user_id: member.user_id }, { method: "post" })
-                      }
-                    >
-                      Remove
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                }
+                title="Remove this person?"
+                description={`${member.email} loses access to the admin straight away.`}
+                action="Remove"
+                destructive
+                onConfirm={() =>
+                  fetcher.submit({ intent: "staff-remove", user_id: member.user_id }, { method: "post" })
+                }
+              />
             )}
           </li>
         ))}

@@ -42,7 +42,8 @@ create table public.products (
   handle           text not null unique check (handle ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   title            text not null check (length(trim(title)) > 0),
   description_html text not null default '',
-  status           text not null default 'draft' check (status in ('draft', 'active', 'archived')),
+  -- Unlisted products can be opened and bought with their link, but no list, search or sitemap shows them.
+  status           text not null default 'draft' check (status in ('draft', 'active', 'unlisted', 'archived')),
   product_type     text not null default '',
   vendor           text not null default 'Botanic Bites',
   tags             text[] not null default '{}',
@@ -65,7 +66,7 @@ create function public.products_before_write() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
-  if new.status = 'active' and new.published_at is null then
+  if new.status in ('active', 'unlisted') and new.published_at is null then
     new.published_at = now();
   end if;
   new.search_text = lower(concat_ws(' ', new.title, new.product_type, array_to_string(new.tags, ' '),

@@ -7,6 +7,7 @@
 @import "@fontsource/quattrocento-sans/latin-400-italic.css";
 @import "@fontsource/quattrocento-sans/latin-700.css";
 @import "./theme.css";
+@import "./motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -61,7 +62,9 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 4.5rem;
+    /* Keeps a focused control clear of the buy and save bars. */
+    scroll-padding-bottom: 6rem;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
@@ -85,8 +88,15 @@
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
     }
   }
 }

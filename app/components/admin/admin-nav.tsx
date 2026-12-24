@@ -151,7 +151,7 @@ const tabClass = (active: boolean) =>
 function Count({ value, label }: { value: number; label: string }) {
   if (value <= 0) return null;
   return (
-    <span className="bg-primary text-primary-foreground absolute top-1.5 left-1/2 ml-1 min-w-5 rounded-full px-1 text-center text-xs leading-5 tabular-nums">
+    <span className="bg-primary text-primary-foreground absolute top-1 left-1/2 ml-2.5 min-w-5 rounded-full px-1 text-center text-xs leading-5 tabular-nums">
       {value > 99 ? "99+" : value}
       <span className="sr-only"> {label}</span>
     </span>
@@ -206,7 +206,10 @@ export function AdminTabBar({ counts }: { counts: NavCounts }) {
               </SheetHeader>
               <div className="grid gap-3 px-4 pb-4">
                 {GROUPS.map((group) => {
-                  const items = group.items.filter((item) => !TABS.some((tab) => tab.to === item.to));
+                  // The mailroom pages link to each other, under the Mailroom tab.
+                  const items = group.items.filter(
+                    (item) => !item.to.startsWith(CAMPAIGNS.to) && !TABS.some((tab) => tab.to === item.to),
+                  );
                   if (items.length === 0) return null;
                   return (
                     <ul key={group.items[0].to} className="bg-card divide-y rounded-lg border">

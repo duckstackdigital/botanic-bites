@@ -9,18 +9,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
-import { buttonVariants } from "~/components/ui/button";
 
 type Props = {
   trigger: React.ReactNode;
   title: string;
   description: React.ReactNode;
   action: string;
+  /** Red. Only for what can't be undone, such as deleting; archiving is not. */
+  destructive?: boolean;
   onConfirm: () => void;
 };
 
-/** A destructive button that asks before it acts. */
-export function ConfirmAction({ trigger, title, description, action, onConfirm }: Props) {
+/** A button that asks before it acts. */
+export function ConfirmAction({ trigger, title, description, action, destructive, onConfirm }: Props) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
@@ -30,8 +31,8 @@ export function ConfirmAction({ trigger, title, description, action, onConfirm }
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={onConfirm}>
+          <AlertDialogCancel>Go back</AlertDialogCancel>
+          <AlertDialogAction variant={destructive ? "destructive" : "default"} onClick={onConfirm}>
             {action}
           </AlertDialogAction>
         </AlertDialogFooter>

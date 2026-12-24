@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(66);
+select plan(69);
 
 select set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true);
 
@@ -168,9 +168,13 @@ insert into contact_messages (name, email, message) values ('Ann', 'ann@example.
 select is((select count(*)::integer from email_outbox where automation_key = 'staff_new_message' and payload ->> 'first_name' = 'Ann'), 1, 'a contact message alerts the shop');
 
 -- ---------------------------------------------------------------- permissions
+update products set status = 'unlisted' where handle = 'test-soil';
 set local role anon;
+select is((select count(*)::integer from products where handle = 'test-soil'), 1, 'an unlisted product opens with its link');
+select is((select count(*)::integer from storefront_products where handle = 'test-soil'), 0, 'but no list shows it');
 select throws_ok('select * from orders', '42501', null, 'visitors cannot read orders');
 reset role;
+select is(quote_items(pg_temp.items(0, 1)) -> 'lines' -> 0 ->> 'purchasable', 'true', 'and it can be bought');
 
 select * from finish();
 rollback;

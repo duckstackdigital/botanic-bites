@@ -1,12 +1,12 @@
 import { PackageOpen } from "lucide-react";
 import { redirect } from "react-router";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { customerName, getOrderPrefix, personFilter, searchWords } from "~/components/admin/order-format";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
-import { orderFulfilmentBadge, orderPaymentBadge, StatusBadge } from "~/components/admin/status-badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
+import { OrderBadges, StatusBadge } from "~/components/admin/status-badge";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney, pluralise } from "~/lib/format";
 import type { Route } from "./+types/orders";
@@ -36,7 +36,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   let query = db
     .from("orders")
     .select(
-      "id, number, first_name, last_name, email, created_at, total_cents, payment_status, fulfilment_status, cancelled_at, shipping_kind, needs_attention, order_items(quantity)",
+      "id, number, first_name, last_name, email, created_at, total_cents, payment_status, fulfilment_status, cancelled_at, shipping_kind, needs_attention, customer_note, order_items(quantity)",
       { count: "exact" },
     );
 
@@ -72,6 +72,12 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
   const emptyText = search
     ? "No orders match that search in this tab. Try the All tab."
     : TABS.find((t) => t.value === tab)?.empty;
+  // Every order to pack is paid and unfulfilled, so only what differs gets a badge there.
+  const toPack = tab === "to_pack";
+  const hasNote = (order: (typeof orders)[number]) => toPack && Boolean(order.customer_note);
+  const showStatus =
+    !toPack ||
+    orders.some((order) => hasNote(order) || order.needs_attention || order.payment_status === "partially_refunded");
 
   return (
     <>
@@ -92,43 +98,43 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
               </>
             ),
           },
-          { header: "Date", cell: (order) => formatDate(order.created_at) },
+          { header: "Date", phone: "meta", cell: (order) => formatDate(order.created_at) },
           {
             header: "Items",
+            phone: "meta",
             cell: (order) =>
               pluralise(
                 order.order_items.reduce((sum, item) => sum + item.quantity, 0),
                 "item",
               ),
           },
+          ...(showStatus
+            ? [
+                {
+                  header: "Status",
+                  phone: "badge" as const,
+                  cell: (order: (typeof orders)[number]) =>
+                    toPack &&
+                    !hasNote(order) &&
+                    !order.needs_attention &&
+                    order.payment_status !== "partially_refunded" ? null : (
+                      <span className="flex flex-wrap gap-1">
+                        <OrderBadges order={order} hideToPack={toPack} />
+                        {hasNote(order) && <StatusBadge tone="warning">Note</StatusBadge>}
+                        {order.needs_attention && <StatusBadge tone="danger">Needs attention</StatusBadge>}
+                      </span>
+                    ),
+                },
+              ]
+            : []),
           {
-            header: "Status",
-            cell: (order) => (
-              <span className="flex flex-wrap gap-1">
-                {order.cancelled_at ? (
-                  <StatusBadge tone="danger">Cancelled</StatusBadge>
-                ) : (
-                  <>
-                    {orderPaymentBadge(order.payment_status)}
-                    {orderFulfilmentBadge(order.fulfilment_status)}
-                  </>
-                )}
-                {order.needs_attention && <StatusBadge tone="danger">Needs attention</StatusBadge>}
-              </span>
-            ),
+            header: "Shipping",
+            phone: "meta",
+            cell: (order) => (order.shipping_kind === "pickup" ? "Pickup" : "Delivery"),
           },
-          { header: "Shipping", cell: (order) => (order.shipping_kind === "pickup" ? "Pickup" : "Delivery") },
-          { header: "Total", align: "right", cell: (order) => formatMoney(order.total_cents) },
+          { header: "Total", phone: "end", align: "right", cell: (order) => formatMoney(order.total_cents) },
         ]}
-        empty={
-          <Empty className="border">
-            <EmptyHeader>
-              <PackageOpen className="text-muted-foreground size-8" strokeWidth={1.25} aria-hidden />
-              <EmptyTitle>No orders here</EmptyTitle>
-              <EmptyDescription>{emptyText}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        }
+        empty={<EmptyList icon={PackageOpen} title="No orders here" text={emptyText} />}
       />
       <Pager page={page} pageSize={PAGE_SIZE} total={total} />
     </>

@@ -1,17 +1,15 @@
-import { Copy } from "lucide-react";
-import { useEffect } from "react";
-import { data, redirect, type ShouldRevalidateFunctionArgs, useFetcher, useRevalidator } from "react-router";
+import { data, redirect, type ShouldRevalidateFunctionArgs, useFetcher } from "react-router";
+import { useActionToast } from "~/components/admin/action-toast";
 import { CampaignEditor, type EditorResult } from "~/components/admin/mailroom-campaign-editor";
-import { Confirm, MailStatus, useActionToast } from "~/components/admin/mailroom-parts";
-import { EmailPreview } from "~/components/admin/mailroom-preview";
+import { CampaignOverview } from "~/components/admin/mailroom-campaign-overview";
+import { MailStatus } from "~/components/admin/mailroom-parts";
 import { PageHeader } from "~/components/admin/page-header";
-import { Button } from "~/components/ui/button";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import type { Database } from "~/lib/database.types";
 import { type CampaignDraft, draftProblems, draftSchema } from "~/lib/email/blocks";
 import { renderCampaign, sendCampaignBatches, sendCampaignTest, toDraft } from "~/lib/email/campaigns.server";
 import { emailImageUrl } from "~/lib/email/data.server";
-import { formatDateTime, formatMoney, fromLocalInput, pluralise } from "~/lib/format";
+import { formatMoney, fromLocalInput, pluralise } from "~/lib/format";
 import { type Db, must } from "~/lib/supabase.server";
 import type { Route } from "./+types/campaign";
 
@@ -38,6 +36,23 @@ async function insertCampaign(db: Db, values: CampaignDraft, userId: string | un
   ).id;
 }
 
+/** An untouched draft is used again, so opening "New campaign" does not pile up empty ones. */
+async function blankCampaign(db: Db, userId: string | undefined) {
+  const [unused] = must(
+    await db
+      .from("campaigns")
+      .select("id")
+      .eq("status", "draft")
+      .eq("name", "")
+      .eq("subject", "")
+      .eq("blocks", "[]")
+      .order("created_at", { ascending: false })
+      .limit(1),
+  );
+  if (unused) return unused.id;
+  return insertCampaign(db, { name: "", subject: "", preheader: "", audience: { type: "all" }, blocks: [] }, userId);
+}
+
 async function countAudience(db: Db, draft: CampaignDraft) {
   return must(await db.rpc("audience_count", { p_audience: draft.audience }));
 }
@@ -46,8 +61,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const { db, user } = context.get(sessionContext);
   const { env } = context.get(cloudflareContext);
   if (params.id === "new") {
-    const blank: CampaignDraft = { name: "", subject: "", preheader: "", audience: { type: "all" }, blocks: [] };
-    throw redirect(`${LIST}/${await insertCampaign(db, blank, user?.id)}`);
+    throw redirect(`${LIST}/${await blankCampaign(db, user?.id)}`);
   }
 
   const row = await findCampaign(db, params.id);
@@ -219,102 +233,8 @@ export default function CampaignPage({ loaderData }: Route.ComponentProps) {
           fetcherKey={fetcherKey}
         />
       ) : (
-        <Overview key={id} {...loaderData} fetcherKey={fetcherKey} />
+        <CampaignOverview key={id} {...loaderData} fetcherKey={fetcherKey} />
       )}
     </>
-  );
-}
-
-/** A campaign that can no longer be edited: what it says, how it did, and what can still be done. */
-type OverviewProps = Route.ComponentProps["loaderData"] & { fetcherKey: string };
-
-function Overview({ status, scheduledAt, startedAt, preview, stats, fetcherKey }: OverviewProps) {
-  const fetcher = useFetcher<EditorResult>({ key: fetcherKey });
-  const { revalidate } = useRevalidator();
-  useEffect(() => {
-    if (status !== "sending") return;
-    const timer = setInterval(() => void revalidate(), 5000);
-    return () => clearInterval(timer);
-  }, [status, revalidate]);
-
-  const run = (intent: string) => fetcher.submit({ intent }, { method: "post" });
-  const busy = fetcher.state !== "idle";
-  const sent = stats?.sent ?? 0;
-  const share = (value: number | null | undefined) =>
-    sent ? `${value ?? 0} (${Math.round(((value ?? 0) / sent) * 100)}%)` : "0";
-
-  return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        {status === "scheduled" && (
-          <>
-            <p className="w-full">Sends {scheduledAt && formatDateTime(scheduledAt)}.</p>
-            <Button variant="outline" className="h-11" disabled={busy} onClick={() => run("unschedule")}>
-              Unschedule and edit
-            </Button>
-          </>
-        )}
-        {status === "sending" && (
-          <Button variant="outline" className="h-11" disabled={busy} onClick={() => run("pause")}>
-            Pause sending
-          </Button>
-        )}
-        {status === "paused" && (
-          <Button className="h-11" disabled={busy} onClick={() => run("resume")}>
-            Resume sending
-          </Button>
-        )}
-        {(status === "sending" || status === "paused") && (
-          <Confirm
-            trigger={
-              <Button variant="ghost" className="h-11" disabled={busy}>
-                Cancel campaign
-              </Button>
-            }
-            title="Cancel this campaign?"
-            description={`${pluralise(stats?.waiting ?? 0, "email")} not yet sent will never go out. This cannot be undone.`}
-            action="Cancel campaign"
-            destructive
-            onConfirm={() => run("cancel")}
-          />
-        )}
-        <Button variant="ghost" className="h-11" disabled={busy} onClick={() => run("duplicate")}>
-          <Copy aria-hidden />
-          Duplicate
-        </Button>
-      </div>
-
-      {status !== "scheduled" && (
-        <section aria-labelledby="results" className="grid gap-3">
-          <h2 id="results" className="text-lg font-medium">
-            Results
-          </h2>
-          {startedAt && <p className="text-muted-foreground text-sm">Started {formatDateTime(startedAt)}</p>}
-          <dl className="bg-card grid grid-cols-2 gap-4 rounded-lg border p-4 sm:grid-cols-4">
-            {[
-              ["Recipients", stats?.recipients ?? 0],
-              ["Sent", sent],
-              ["Delivered", share(stats?.delivered)],
-              ["Opened", share(stats?.opened)],
-              ["Clicked", share(stats?.clicked)],
-              ["Bounced", stats?.bounced ?? 0],
-              ["Marked as spam", stats?.complained ?? 0],
-              ["Failed", stats?.failed ?? 0],
-              ...(status === "sending" || status === "paused" ? [["Waiting", stats?.waiting ?? 0]] : []),
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-muted-foreground text-sm">{label}</dt>
-                <dd className="font-heading text-xl font-medium tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-muted-foreground text-sm">
-            Opens are approximate: some mail apps hide them and others report them without being read.
-          </p>
-        </section>
-      )}
-
-      <EmailPreview subject={preview.subject} html={preview.html} />
-    </div>
   );
 }

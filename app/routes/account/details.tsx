@@ -6,7 +6,9 @@ import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import { Label } from "~/components/ui/label";
 import { Switch } from "~/components/ui/switch";
+import { useFormErrors } from "~/hooks/use-form-errors";
 import { getUser } from "~/lib/auth.server";
+import { optionalPhone } from "~/lib/checkout";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
 import { createServiceClient } from "~/lib/supabase.server";
@@ -41,7 +43,7 @@ const schema = z.discriminatedUnion("intent", [
     intent: z.literal("profile"),
     first_name: z.string().trim().min(1, "Enter your first name").max(100),
     last_name: z.string().trim().min(1, "Enter your surname").max(100),
-    phone: z.string().trim().max(20).default(""),
+    phone: optionalPhone,
   }),
   z.object({
     intent: z.literal("email"),
@@ -198,12 +200,13 @@ type SettingsFormProps = {
 
 function SettingsForm({ id, intent, title, submitLabel, children }: SettingsFormProps) {
   const fetcher = useFetcher<Result>();
+  const { errors, onChange } = useFormErrors(fetcher.data?.errors);
   useResultToast(fetcher.data);
   return (
-    <fetcher.Form id={id} method="post" noValidate className="grid gap-4">
+    <fetcher.Form id={id} method="post" noValidate onChange={onChange} className="grid gap-4">
       <h2 className="text-xl font-medium">{title}</h2>
       <input type="hidden" name="intent" value={intent} />
-      {children(fetcher.data?.errors ?? {})}
+      {children(errors)}
       <div>
         <SubmitButton fetcher={fetcher} variant="outline">
           {submitLabel}
@@ -219,13 +222,16 @@ function MarketingSwitch({ subscribed }: { subscribed: boolean }) {
   const pending = fetcher.formData?.get("subscribed");
   const checked = pending == null ? subscribed : pending === "true";
   return (
-    <div className="flex items-start justify-between gap-6 border-y py-5">
-      <div>
-        <Label htmlFor="marketing" className="text-base">
-          New plants, restocks and offers
-        </Label>
-        <p className="text-muted-foreground mt-1 text-sm">Order updates are always sent, whatever you choose here.</p>
-      </div>
+    <Label
+      htmlFor="marketing"
+      className="flex min-h-11 cursor-pointer items-start justify-between gap-6 border-y py-5 font-normal"
+    >
+      <span>
+        <span className="block text-base font-bold">New plants, restocks and offers</span>
+        <span className="text-muted-foreground mt-1 block leading-normal">
+          Order updates are always sent, whatever you choose here.
+        </span>
+      </span>
       <Switch
         id="marketing"
         checked={checked}
@@ -233,6 +239,6 @@ function MarketingSwitch({ subscribed }: { subscribed: boolean }) {
           fetcher.submit({ intent: "marketing", subscribed: String(value) }, { method: "post" })
         }
       />
-    </div>
+    </Label>
   );
 }

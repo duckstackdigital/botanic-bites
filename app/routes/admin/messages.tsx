@@ -1,29 +1,22 @@
 import { Inbox, Mail, Trash2 } from "lucide-react";
-import { data, redirect, useFetcher } from "react-router";
+import { data, Link, redirect, useFetcher } from "react-router";
+import { toast } from "sonner";
 import { z } from "zod";
+import { type ActionResult, useActionToast } from "~/components/admin/action-toast";
+import { ConfirmAction } from "~/components/admin/confirm-action";
+import { PhoneButtons } from "~/components/admin/contact-buttons";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { searchWords } from "~/components/admin/order-format";
-import { type ActionResult, useResultToast } from "~/components/admin/order-toast";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
 import { SubmitButton } from "~/components/submit-button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "~/components/ui/accordion";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { formatDateTime } from "~/lib/format";
 import { parseForm } from "~/lib/forms.server";
+import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/messages";
 
 const PAGE_SIZE = 25;
@@ -55,7 +48,19 @@ export async function loader({ context, url }: Route.LoaderArgs) {
     throw redirect(`/admin/messages?${url.searchParams}`);
   }
   if (error) throw new Error(error.message);
-  return { messages, total: count ?? 0, page, handled };
+  const known = messages.length
+    ? must(
+        await db
+          .from("customers")
+          .select("email")
+          .in(
+            "email",
+            messages.map((message) => message.email),
+          ),
+      )
+    : [];
+  const customers = known.map((customer) => String(customer.email).toLowerCase());
+  return { messages, customers, total: count ?? 0, page, handled };
 }
 
 const schema = z.object({ intent: z.enum(["handle", "reopen", "delete"]), id: z.uuid() });
@@ -72,7 +77,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       ? await table.delete().eq("id", id)
       : await table.update({ handled_at: intent === "handle" ? new Date().toISOString() : null }).eq("id", id);
   if (error) return data<ActionResult>({ error: error.message }, { status: 400 });
-  return data<ActionResult>({ ok: DONE[intent] });
+  return data<ActionResult>({ message: DONE[intent] });
 }
 
 type Message = Route.ComponentProps["loaderData"]["messages"][number];
@@ -89,40 +94,45 @@ function replyLink(message: Message) {
 }
 
 export default function Messages({ loaderData }: Route.ComponentProps) {
-  const { messages, total, page, handled } = loaderData;
+  const { messages, customers, total, page, handled } = loaderData;
   // One fetcher for the list: a row disappears from its tab after the action, and the toast must outlive it.
   const fetcher = useFetcher<ActionResult>();
-  useResultToast(fetcher.data);
+  useActionToast(fetcher.data);
+  // Replying happens in the mail app, so ask on the way out to close the loop.
+  const askHandled = (id: string) =>
+    toast("Replied? Mark it as handled.", {
+      action: { label: "Mark as handled", onClick: () => fetcher.submit({ intent: "handle", id }, { method: "post" }) },
+    });
 
   return (
     <>
       <PageHeader title="Messages" description="Sent through the contact form on your shop." />
       <ListToolbar placeholder="Search messages" tabs={TABS} />
       {messages.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <Inbox className="text-muted-foreground size-8" strokeWidth={1.25} aria-hidden />
-            <EmptyTitle>{handled ? "Nothing handled yet" : "No open messages"}</EmptyTitle>
-            <EmptyDescription>
-              {handled
-                ? "Messages you mark as handled are kept here."
-                : "New messages from the contact form will land here."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyList
+          icon={Inbox}
+          title={handled ? "Nothing handled yet" : "No open messages"}
+          text={
+            handled
+              ? "Messages you mark as handled are kept here."
+              : "New messages from the contact form will land here."
+          }
+        />
       ) : (
         <Accordion type="multiple" className="bg-card rounded-lg border">
           {messages.map((message) => (
             <AccordionItem key={message.id} value={message.id} className="px-4">
-              <AccordionTrigger>
-                <span className="grid min-w-0 flex-1 gap-0.5">
+              <AccordionTrigger className="group">
+                <span className="grid min-w-0 flex-1 gap-0.5 font-sans">
                   <span className="flex justify-between gap-3">
                     <strong className="truncate">{message.name || message.email}</strong>
                     <span className="text-muted-foreground shrink-0 text-xs font-normal">
                       {formatDateTime(message.created_at)}
                     </span>
                   </span>
-                  <span className="text-muted-foreground line-clamp-1 font-normal break-all">{message.message}</span>
+                  <span className="text-muted-foreground line-clamp-1 font-normal break-all group-data-[state=open]:hidden">
+                    {message.message}
+                  </span>
                 </span>
               </AccordionTrigger>
               <AccordionContent>
@@ -133,11 +143,26 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button asChild>
-                    <a href={replyLink(message)} className="no-underline">
+                    <a
+                      href={replyLink(message)}
+                      className="no-underline"
+                      onClick={() => !handled && askHandled(message.id)}
+                    >
                       <Mail aria-hidden />
                       Reply
                     </a>
                   </Button>
+                  {customers.includes(message.email.toLowerCase()) && (
+                    <Button asChild variant="outline">
+                      <Link
+                        to={`/admin/orders?status=all&q=${encodeURIComponent(message.email)}`}
+                        className="no-underline"
+                      >
+                        See their orders
+                      </Link>
+                    </Button>
+                  )}
+                  <PhoneButtons phone={message.phone} />
                   <fetcher.Form method="post">
                     <input type="hidden" name="id" value={message.id} />
                     <SubmitButton
@@ -149,31 +174,19 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
                       {handled ? "Reopen" : "Mark as handled"}
                     </SubmitButton>
                   </fetcher.Form>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
+                  <ConfirmAction
+                    trigger={
                       <Button variant="ghost" className="text-destructive">
                         <Trash2 aria-hidden />
                         Delete
                       </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this message?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          The message from {message.name || message.email} is removed for good.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Keep message</AlertDialogCancel>
-                        <AlertDialogAction
-                          variant="destructive"
-                          onClick={() => fetcher.submit({ intent: "delete", id: message.id }, { method: "post" })}
-                        >
-                          Delete message
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                    }
+                    title="Delete this message?"
+                    description={`The message from ${message.name || message.email} is removed for good.`}
+                    action="Delete message"
+                    destructive
+                    onConfirm={() => fetcher.submit({ intent: "delete", id: message.id }, { method: "post" })}
+                  />
                 </div>
               </AccordionContent>
             </AccordionItem>

@@ -17,11 +17,12 @@ export function EmailPreview({ subject, html, busy }: Props) {
           value={width}
           onValueChange={(value) => value && setWidth(value)}
           aria-label="Preview width"
+          className="hidden lg:flex"
         >
-          <ToggleGroupItem value="phone" className="h-11 px-4 md:h-9">
+          <ToggleGroupItem value="phone" className="px-4">
             Phone
           </ToggleGroupItem>
-          <ToggleGroupItem value="desktop" className="h-11 px-4 md:h-9">
+          <ToggleGroupItem value="desktop" className="px-4">
             Computer
           </ToggleGroupItem>
         </ToggleGroup>

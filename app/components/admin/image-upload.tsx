@@ -29,10 +29,12 @@ type Props = {
   label: string;
   /** Lets a form know it has unsaved changes. */
   onChange?: (path: string) => void;
+  /** Lets a form wait with saving until the photo has arrived. */
+  onBusy?: (busy: boolean) => void;
 };
 
 /** A single image with preview, replace and remove. The stored path is submitted under `name`. */
-export function ImageUpload({ name, defaultValue, folder, label, onChange }: Props) {
+export function ImageUpload({ name, defaultValue, folder, label, onChange, onBusy }: Props) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [path, setPath] = useState(defaultValue ?? "");
@@ -47,6 +49,7 @@ export function ImageUpload({ name, defaultValue, folder, label, onChange }: Pro
   async function upload(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    onBusy?.(true);
     setError("");
     try {
       change((await uploadImage(file, folder)).path);
@@ -54,6 +57,7 @@ export function ImageUpload({ name, defaultValue, folder, label, onChange }: Pro
       setError(cause instanceof Error ? cause.message : "The photo didn't upload.");
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   }
 

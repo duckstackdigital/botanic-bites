@@ -57,7 +57,7 @@ export type ParsedProduct = {
   vendor: string;
   type: string;
   tags: string[];
-  status: "draft" | "active" | "archived";
+  status: "draft" | "active" | "unlisted" | "archived";
   optionNames: string[];
   seoTitle: string | null;
   seoDescription: string | null;
@@ -144,7 +144,7 @@ function parseProduct(handle: string, main: CsvRow, rows: CsvRow[], col: Read, w
   if (images.length === 0) warnings.push(`${handle}: no image`);
 
   let status = parseStatus(col.get(main, "status"), col.get(main, "published"));
-  if (status === "active" && variants.some((variant) => variant.priceCents === null)) {
+  if (status !== "draft" && status !== "archived" && variants.some((variant) => variant.priceCents === null)) {
     status = "draft";
     warnings.push(`${handle}: saved as a draft until every variant has a price`);
   }
@@ -174,7 +174,7 @@ function parseStatus(status: string, published: string): ParsedProduct["status"]
   const hidden = published.toLowerCase() === "false";
   if (value === "archived") return "archived";
   if (value === "draft" || hidden) return "draft";
-  return "active";
+  return value === "unlisted" ? "unlisted" : "active";
 }
 
 function parseVariant(row: CsvRow, optionNames: string[], col: Read): ParsedVariant {

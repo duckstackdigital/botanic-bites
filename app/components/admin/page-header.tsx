@@ -21,13 +21,11 @@ export function PageHeader({ title, description, back, actions }: Props) {
           {back.label}
         </Link>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-medium break-words">{title}</h1>
-          {description && <div className="text-muted-foreground mt-1 max-w-prose">{description}</div>}
-        </div>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <h1 className="min-w-0 flex-1 basis-40 text-2xl font-medium break-words">{title}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
+      {description && <div className="text-muted-foreground mt-1 max-w-prose">{description}</div>}
     </header>
   );
 }

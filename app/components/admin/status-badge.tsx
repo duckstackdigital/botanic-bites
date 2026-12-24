@@ -20,26 +20,44 @@ export function StatusBadge({ tone, children }: { tone: StatusTone; children: Re
   );
 }
 
-type Label = [StatusTone, string];
-
-const PAYMENT: Record<string, Label> = {
-  pending: ["warning", "Awaiting payment"],
-  paid: ["success", "Paid"],
-  partially_refunded: ["info", "Partly refunded"],
-  refunded: ["neutral", "Refunded"],
+type OrderState = {
+  payment_status: string;
+  fulfilment_status: string;
+  cancelled_at: string | null;
+  shipping_kind: string;
 };
 
-const FULFILMENT: Record<string, Label> = {
-  unfulfilled: ["warning", "Unfulfilled"],
-  ready_for_pickup: ["info", "Ready for pickup"],
-  shipped: ["info", "Shipped"],
-  delivered: ["success", "Delivered"],
-};
+/** Cancelled while the shop still holds the customer's money. */
+export const refundOwed = (order: Pick<OrderState, "payment_status" | "cancelled_at">) =>
+  order.cancelled_at !== null && ["paid", "partially_refunded"].includes(order.payment_status);
 
-function badge(labels: Record<string, Label>, status: string) {
-  const [tone, text] = labels[status] ?? (["neutral", status] satisfies Label);
-  return <StatusBadge tone={tone}>{text}</StatusBadge>;
+function orderLabel(order: OrderState): [StatusTone, string] {
+  if (order.cancelled_at) return ["neutral", "Cancelled"];
+  if (order.payment_status === "pending") return ["warning", "Awaiting payment"];
+  if (order.payment_status === "refunded") return ["neutral", "Refunded"];
+  switch (order.fulfilment_status) {
+    case "ready_for_pickup":
+      return ["info", "Ready for pickup"];
+    case "shipped":
+      return ["info", "Shipped"];
+    case "delivered":
+      return ["success", order.shipping_kind === "pickup" ? "Collected" : "Delivered"];
+    default:
+      return ["warning", "To pack"];
+  }
 }
 
-export const orderPaymentBadge = (status: string) => badge(PAYMENT, status);
-export const orderFulfilmentBadge = (status: string) => badge(FULFILMENT, status);
+/** Where an order stands, as one badge, plus anything about its money that still needs doing. */
+export function OrderBadges({ order, hideToPack }: { order: OrderState; hideToPack?: boolean }) {
+  const [tone, label] = orderLabel(order);
+  return (
+    <>
+      {!(hideToPack && label === "To pack") && <StatusBadge tone={tone}>{label}</StatusBadge>}
+      {refundOwed(order) ? (
+        <StatusBadge tone="danger">Refund owed</StatusBadge>
+      ) : (
+        order.payment_status === "partially_refunded" && <StatusBadge tone="info">Partly refunded</StatusBadge>
+      )}
+    </>
+  );
+}

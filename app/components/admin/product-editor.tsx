@@ -1,42 +1,41 @@
-import { Copy, ExternalLink, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
-import { Link, type useFetcher } from "react-router";
+import { useState } from "react";
+import type { useFetcher } from "react-router";
 import { FormField } from "~/components/form-field";
-import { Button } from "~/components/ui/button";
-import { Label } from "~/components/ui/label";
-import { Spinner } from "~/components/ui/spinner";
-import { slugify } from "~/lib/format";
+import { pluralise, slugify } from "~/lib/format";
 import type { ProductDraft } from "~/lib/products.server";
+import { Section } from "./editor-fields";
+import { HeaderStatus, LiveNotice } from "./editor-header";
+import { useDraft, useUnsavedGuard } from "./editor-state";
 import { ImageManager } from "./image-manager";
 import { PageHeader } from "./page-header";
-import { ChipInput } from "./product-chips";
-import { ConfirmAction } from "./product-confirm";
-import { useDraft, useUnsavedGuard } from "./product-draft";
-import { CheckboxField, Section, SelectField, SwitchField } from "./product-fields";
-import { ErrorSummary, SaveBar } from "./product-save-bar";
+import { ProductActions } from "./product-actions";
+import { type ProductLookups, ProductOrganisation } from "./product-organisation";
+import { ProductSaveActions } from "./product-save-actions";
 import { SeoFields } from "./product-seo";
+import { isPublished, statusLabel } from "./product-status";
 import { RichTextEditor } from "./rich-text-editor";
+import { ErrorSummary, SaveBar } from "./save-bar";
 import { StatusBadge } from "./status-badge";
 import { emptyVariant, VariantEditor } from "./variant-editor";
 
-type Props = {
+type Props = ProductLookups & {
   id: string | null;
   draft: ProductDraft;
   orderCount: number;
   liveHandle: string | null;
-  collections: { id: string; title: string }[];
-  productTypes: string[];
-  guides: { handle: string; title: string }[];
+  /** The last save worked. */
+  saved: boolean;
   fetcher: ReturnType<typeof useFetcher<{ errors?: Record<string, string> }>>;
 };
 
-export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props) {
+export function ProductEditor({ id, draft: initial, fetcher, saved, ...lookups }: Props) {
   const { draft, setDraft, set, dirty } = useDraft(initial);
   const [handleEdited, setHandleEdited] = useState(Boolean(id));
-  const typeList = useId();
+  const [uploading, setUploading] = useState(0);
   const busy = fetcher.state !== "idle";
-  const blocker = useUnsavedGuard(dirty, busy);
+  const blocker = useUnsavedGuard(dirty || uploading > 0, busy);
   const errors = fetcher.data?.errors;
+  const liveUrl = lookups.liveHandle ? `/products/${lookups.liveHandle}` : null;
   const [options, setOptions] = useState(() =>
     initial.optionNames.map((name, position) => ({
       name,
@@ -55,21 +54,13 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
       <PageHeader
         title={id ? initial.title : "Add product"}
         back={{ to: "/admin/products", label: "Products" }}
-        actions={
+        description={
           id && (
-            <>
+            <HeaderStatus to={liveUrl}>
               <StatusBadge tone={initial.status === "active" ? "success" : "neutral"}>
-                {initial.status === "active" ? "Active" : initial.status === "draft" ? "Draft" : "Archived"}
+                {statusLabel(initial.status)}
               </StatusBadge>
-              {lookups.liveHandle && (
-                <Button asChild variant="outline" size="sm">
-                  <Link to={`/products/${lookups.liveHandle}`} target="_blank">
-                    <ExternalLink aria-hidden />
-                    View in shop
-                  </Link>
-                </Button>
-              )}
-            </>
+            </HeaderStatus>
           )
         }
       />
@@ -81,11 +72,12 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
         onSubmit={(event) => event.preventDefault()}
         noValidate
       >
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <Section title="Photos and name">
             <ImageManager
               images={draft.images}
               onChange={(update) => setDraft((current) => ({ ...current, images: update(current.images) }))}
+              onUploading={setUploading}
             />
             <FormField
               label="Name"
@@ -133,76 +125,8 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
           </Section>
         </div>
 
-        <div className="grid min-w-0 gap-4">
-          <Section title="Organisation">
-            <SelectField
-              label="Status"
-              value={draft.status}
-              onChange={(v) => set("status", v as ProductDraft["status"])}
-            >
-              <option value="draft">Draft, hidden from the shop</option>
-              <option value="active">Active, visible in the shop</option>
-              <option value="archived">Archived</option>
-            </SelectField>
-            <FormField
-              label="Product type"
-              name="productType"
-              list={typeList}
-              placeholder="Venus flytrap"
-              value={draft.productType}
-              onChange={(event) => set("productType", event.target.value)}
-            />
-            <datalist id={typeList}>
-              {lookups.productTypes.map((type) => (
-                <option key={type} value={type} />
-              ))}
-            </datalist>
-            <ChipInput label="Tags" values={draft.tags} onChange={(tags) => set("tags", tags)} />
-            <fieldset>
-              <Label asChild>
-                <legend className="mb-1">Collections</legend>
-              </Label>
-              {lookups.collections.length === 0 && (
-                <p className="text-muted-foreground text-sm">
-                  No collections yet.{" "}
-                  <Link to="/admin/collections/new" className="text-brand underline">
-                    Add one
-                  </Link>
-                </p>
-              )}
-              <div className="max-h-64 overflow-y-auto">
-                {lookups.collections.map((collection) => (
-                  <CheckboxField
-                    key={collection.id}
-                    label={collection.title}
-                    checked={draft.collectionIds.includes(collection.id)}
-                    onChange={(checked) =>
-                      set(
-                        "collectionIds",
-                        checked
-                          ? [...draft.collectionIds, collection.id]
-                          : draft.collectionIds.filter((value) => value !== collection.id),
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            </fieldset>
-            <SwitchField
-              label="Featured"
-              hint="Shown on the home page"
-              checked={draft.isFeatured}
-              onChange={(checked) => set("isFeatured", checked)}
-            />
-            <SelectField label="Care guide" value={draft.careGuide} onChange={(v) => set("careGuide", v)}>
-              <option value="">No care guide</option>
-              {lookups.guides.map((guide) => (
-                <option key={guide.handle} value={guide.handle}>
-                  {guide.title}
-                </option>
-              ))}
-            </SelectField>
-          </Section>
+        <div className="grid min-w-0 grid-cols-1 gap-4">
+          <ProductOrganisation draft={draft} set={set} {...lookups} />
 
           <SeoFields
             prefix="/products/"
@@ -221,69 +145,35 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
           />
 
           {id && (
-            <Section title="More actions">
-              <Button type="button" variant="outline" disabled={busy || dirty} onClick={() => run("duplicate")}>
-                <Copy aria-hidden />
-                Duplicate product
-              </Button>
-              {dirty && <p className="text-muted-foreground text-sm">Save your changes before duplicating.</p>}
-              {initial.status !== "archived" && (
-                <ConfirmAction
-                  trigger={
-                    <Button type="button" variant="outline" disabled={busy || dirty}>
-                      Archive product
-                    </Button>
-                  }
-                  title="Archive this product?"
-                  description="It leaves the shop but keeps its stock and order history. You can make it active again."
-                  action="Archive product"
-                  onConfirm={() => run("archive")}
-                />
-              )}
-              <ConfirmAction
-                trigger={
-                  <Button type="button" variant="ghost" className="text-destructive" disabled={busy}>
-                    <Trash2 aria-hidden />
-                    Delete product
-                  </Button>
-                }
-                title="Delete this product for good?"
-                description={
-                  lookups.orderCount > 0
-                    ? "This product appears on past orders. Archiving it is usually better, because deleting removes its stock history and can't be undone."
-                    : "This removes the product, its stock and its history. It can't be undone."
-                }
-                action="Delete product"
-                onConfirm={() => run("delete")}
-              />
-            </Section>
+            <ProductActions
+              busy={busy}
+              dirty={dirty}
+              archived={initial.status === "archived"}
+              orderCount={lookups.orderCount}
+              onRun={run}
+            />
           )}
         </div>
       </form>
 
-      <SaveBar dirty={dirty} blocker={blocker}>
-        {busy && <Spinner />}
-        {id ? (
-          <>
-            {draft.status === "draft" && (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => save("active")}>
-                Publish
-              </Button>
-            )}
-            <Button type="button" disabled={busy || !dirty} onClick={() => save(draft.status)}>
-              Save product
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => save("draft")}>
-              Save draft
-            </Button>
-            <Button type="button" disabled={busy} onClick={() => save("active")}>
-              Publish product
-            </Button>
-          </>
-        )}
+      <SaveBar
+        dirty={dirty}
+        busy={busy}
+        saved={saved}
+        savedText={liveUrl ? <LiveNotice to={liveUrl} /> : "Saved"}
+        problems={Object.keys(errors ?? {}).length}
+        waiting={uploading ? `Waiting for ${pluralise(uploading, "photo")}` : undefined}
+        blocker={blocker}
+      >
+        <ProductSaveActions
+          isNew={!id}
+          status={draft.status}
+          wasPublished={isPublished(initial.status)}
+          hasPhotos={draft.images.length > 0}
+          dirty={dirty}
+          disabled={busy || uploading > 0}
+          onSave={save}
+        />
       </SaveBar>
     </>
   );

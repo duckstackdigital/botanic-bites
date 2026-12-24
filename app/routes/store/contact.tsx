@@ -1,17 +1,29 @@
 import { useEffect, useRef } from "react";
-import { data, Form, useActionData, useRouteLoaderData } from "react-router";
+import { data, Form, useRouteLoaderData } from "react-router";
 import { z } from "zod";
 import { FormField } from "~/components/form-field";
 import { TOO_MANY, withinFormLimit } from "~/components/store/form-guard.server";
 import { SubmitButton } from "~/components/submit-button";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
-import { cloudflareContext } from "~/lib/context.server";
+import { useFormErrors } from "~/hooks/use-form-errors";
+import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { flushOutbox } from "~/lib/email/outbox.server";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
 import { seo } from "~/lib/seo";
 import { createServiceClient } from "~/lib/supabase.server";
 import type { StoreLayoutData } from "~/routes/store/layout";
 import type { Route } from "./+types/contact";
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const { db, user } = context.get(sessionContext);
+  if (!user) return { name: "", email: "" };
+  const { data: customer } = await db
+    .from("customers")
+    .select("first_name, last_name")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  return { name: customer ? `${customer.first_name} ${customer.last_name}`.trim() : "", email: user.email ?? "" };
+}
 
 const schema = z.object({
   name: z.string().trim().min(1, "Tell us your name.").max(100, "Keep your name under 100 characters."),
@@ -21,27 +33,27 @@ const schema = z.object({
   company: z.string().optional(),
 });
 
-type Result = { sent: boolean; errors: FieldErrors };
+type Result = { sentFor?: string; errors?: FieldErrors };
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { env, ctx } = context.get(cloudflareContext);
   const form = parseForm(schema, await request.formData());
-  if (!form.ok) return data<Result>({ sent: false, errors: form.errors }, { status: 400 });
+  if (!form.ok) return data<Result>({ errors: form.errors }, { status: 400 });
   const { company, ...message } = form.data;
-  if (company) return data<Result>({ sent: true, errors: {} });
+  if (company) return data<Result>({ sentFor: message.email });
   if (!(await withinFormLimit(env, request))) {
-    return data<Result>({ sent: false, errors: { form: TOO_MANY } }, { status: 429 });
+    return data<Result>({ errors: { form: TOO_MANY } }, { status: 429 });
   }
   const { error } = await createServiceClient(env).from("contact_messages").insert(message);
   if (error) {
     console.error("contact message failed", error.message);
     return data<Result>(
-      { sent: false, errors: { form: "Your message didn't send. Please try again or email us." } },
+      { errors: { form: "Your message didn't send. Please try again or email us." } },
       { status: 500 },
     );
   }
   ctx.waitUntil(flushOutbox(env));
-  return data<Result>({ sent: true, errors: {} });
+  return data<Result>({ sentFor: message.email });
 }
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -53,35 +65,61 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-export default function Contact() {
-  const result = useActionData<typeof action>();
+export default function Contact({ loaderData, actionData }: Route.ComponentProps) {
   const settings = useRouteLoaderData<StoreLayoutData>("routes/store/layout")?.settings;
   const formRef = useRef<HTMLFormElement>(null);
-  const errors: FieldErrors = result?.errors ?? {};
+  const { errors, onChange } = useFormErrors(actionData?.errors);
 
   useEffect(() => {
-    if (result && !result.sent) formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-  }, [result]);
+    if (actionData?.errors) formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [actionData]);
 
   return (
     <div className="container-page py-8 lg:py-12">
       <h1 className="text-3xl font-medium lg:text-4xl">Contact us</h1>
-      <p className="text-muted-foreground mt-2 max-w-prose">Questions about a plant or an order? Send us a message.</p>
+      <p className="text-muted-foreground mt-2 max-w-prose">
+        Questions about a plant or an order? Send us a message.
+        {settings?.support_email && (
+          <> For a damaged plant, email your photos to {settings.support_email} within 12 hours of delivery.</>
+        )}
+      </p>
       <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr] lg:gap-16">
-        {result?.sent ? (
+        {actionData?.sentFor ? (
           <Alert role="status" className="self-start">
             <AlertTitle>Message sent</AlertTitle>
-            <AlertDescription>Thanks. We will reply by email.</AlertDescription>
+            <AlertDescription>Thanks. We'll reply to {actionData.sentFor}.</AlertDescription>
           </Alert>
         ) : (
-          <Form ref={formRef} method="post" preventScrollReset noValidate className="grid gap-4 sm:grid-cols-2">
+          <Form
+            ref={formRef}
+            method="post"
+            preventScrollReset
+            noValidate
+            onChange={onChange}
+            className="grid gap-4 sm:grid-cols-2"
+          >
             {errors.form && (
               <Alert variant="destructive" className="sm:col-span-2">
                 <AlertDescription>{errors.form}</AlertDescription>
               </Alert>
             )}
-            <FormField label="Name" name="name" required autoComplete="name" error={errors.name} />
-            <FormField label="Email" name="email" type="email" required autoComplete="email" error={errors.email} />
+            <FormField
+              label="Name"
+              name="name"
+              required
+              autoComplete="name"
+              defaultValue={loaderData.name}
+              error={errors.name}
+            />
+            <FormField
+              label="Email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              defaultValue={loaderData.email}
+              error={errors.email}
+            />
             <FormField
               label="Phone"
               name="phone"

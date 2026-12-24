@@ -1,29 +1,19 @@
-import { Download, Plus } from "lucide-react";
+import { Download } from "lucide-react";
 import Papa from "papaparse";
-import { type ReactNode, useEffect, useState } from "react";
-import { data, useFetcher, useSearchParams } from "react-router";
+import { data, useSearchParams } from "react-router";
 import { z } from "zod";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
-import { Confirm, EmptyList, MailStatus, useActionToast } from "~/components/admin/mailroom-parts";
+import { MailroomNav } from "~/components/admin/mailroom-nav";
+import { MailStatus } from "~/components/admin/mailroom-parts";
+import { AddSubscriber, SubscriberMenu, type SubscriberResult } from "~/components/admin/mailroom-subscriber-actions";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
-import { FormField } from "~/components/form-field";
-import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
-import { Checkbox } from "~/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog";
-import { Label } from "~/components/ui/label";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { formatDate } from "~/lib/format";
-import { type FieldErrors, parseForm } from "~/lib/forms.server";
+import { parseForm } from "~/lib/forms.server";
 import { createServiceClient, type Db, must } from "~/lib/supabase.server";
 import type { Route } from "./+types/subscribers";
 
@@ -122,13 +112,11 @@ const actionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("unsubscribe"), id: z.uuid() }),
 ]);
 
-type Result = { ok?: boolean; message?: string; error?: string; errors?: FieldErrors };
-
 export async function action({ request, context }: Route.ActionArgs) {
   const { db } = context.get(sessionContext);
   const { env } = context.get(cloudflareContext);
   const parsed = parseForm(actionSchema, await request.formData());
-  if (!parsed.ok) return data({ errors: parsed.errors } satisfies Result, { status: 400 });
+  if (!parsed.ok) return data({ errors: parsed.errors } satisfies SubscriberResult, { status: 400 });
   const input = parsed.data;
 
   if (input.intent === "add") {
@@ -142,7 +130,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (error) throw new Error(error.message);
     const row = must(await db.from("subscribers").select("status").eq("email", input.email).single());
     return row.status === "subscribed"
-      ? ({ ok: true, message: "Subscriber added" } satisfies Result)
+      ? ({ ok: true, message: "Subscriber added" } satisfies SubscriberResult)
       : data({ error: "This address reported our email as spam, so it stays off the list." }, { status: 400 });
   }
 
@@ -156,7 +144,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       ),
     ];
     must(await db.from("subscribers").update({ tags }).eq("id", input.id).select("id"));
-    return { ok: true, message: "Tags saved" } satisfies Result;
+    return { ok: true, message: "Tags saved" } satisfies SubscriberResult;
   }
 
   must(
@@ -166,10 +154,8 @@ export async function action({ request, context }: Route.ActionArgs) {
       .eq("id", input.id)
       .select("id"),
   );
-  return { ok: true, message: "Unsubscribed" } satisfies Result;
+  return { ok: true, message: "Unsubscribed" } satisfies SubscriberResult;
 }
-
-type SubscriberRow = Route.ComponentProps["loaderData"]["rows"][number];
 
 export default function Subscribers({ loaderData }: Route.ComponentProps) {
   const { rows, tabs, page, total, search } = loaderData;
@@ -180,13 +166,14 @@ export default function Subscribers({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
+      <MailroomNav />
       <PageHeader
         title="Subscribers"
         description="People who can get your campaigns."
         actions={
           <>
             <AddSubscriber />
-            <Button asChild variant="outline" className="h-11 md:h-9">
+            <Button asChild variant="outline">
               <a href={`/admin/mailroom/subscribers?${exportParams}`} download>
                 <Download aria-hidden />
                 Export CSV
@@ -204,16 +191,16 @@ export default function Subscribers({ loaderData }: Route.ComponentProps) {
             header: "Subscriber",
             primary: true,
             cell: (row) => (
-              <span className="break-all">
+              <span className="wrap-anywhere">
                 {row.email}
                 {row.first_name && <span className="text-muted-foreground block text-sm">{row.first_name}</span>}
               </span>
             ),
           },
-          { header: "Status", cell: (row) => <MailStatus status={row.status} /> },
-          { header: "Tags", cell: (row) => row.tags.join(", ") || <span className="text-muted-foreground">None</span> },
+          { header: "Status", phone: "badge", cell: (row) => <MailStatus status={row.status} /> },
+          { header: "Tags", phone: "meta", cell: (row) => row.tags.join(", ") || null },
           { header: "Added", cell: (row) => formatDate(row.created_at) },
-          { header: "Actions", cell: (row) => <RowActions row={row} /> },
+          { header: "Actions", phone: "action", cell: (row) => <SubscriberMenu subscriber={row} /> },
         ]}
         empty={
           search ? (
@@ -228,124 +215,5 @@ export default function Subscribers({ loaderData }: Route.ComponentProps) {
       />
       <Pager page={page} pageSize={PAGE_SIZE} total={total} />
     </>
-  );
-}
-
-/** A dialog holding one small form, which closes itself once saved. */
-function FormDialog(props: {
-  trigger: ReactNode;
-  title: string;
-  description: string;
-  children: (fetcher: ReturnType<typeof useFetcher<Result>>) => ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const fetcher = useFetcher<Result>();
-  useActionToast(fetcher.data);
-  useEffect(() => {
-    if (fetcher.data?.ok) setOpen(false);
-  }, [fetcher.data]);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{props.trigger}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{props.title}</DialogTitle>
-          <DialogDescription>{props.description}</DialogDescription>
-        </DialogHeader>
-        <fetcher.Form method="post" className="grid gap-4" noValidate>
-          {props.children(fetcher)}
-        </fetcher.Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function AddSubscriber() {
-  return (
-    <FormDialog
-      title="Add subscriber"
-      description="Only add people who asked to hear from you."
-      trigger={
-        <Button className="h-11 md:h-9">
-          <Plus aria-hidden />
-          Add subscriber
-        </Button>
-      }
-    >
-      {(fetcher) => (
-        <>
-          <input type="hidden" name="intent" value="add" />
-          <FormField
-            label="Email"
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            required
-            error={fetcher.data?.errors?.email}
-          />
-          <FormField label="First name" name="firstName" autoComplete="off" />
-          <div className="grid gap-1">
-            <Label className="flex min-h-11 items-start gap-3 leading-snug font-normal">
-              <Checkbox name="consent" className="mt-0.5" />
-              This person agreed to receive marketing emails from us.
-            </Label>
-            {fetcher.data?.errors?.consent && (
-              <p role="alert" className="text-destructive text-sm">
-                {fetcher.data.errors.consent}
-              </p>
-            )}
-          </div>
-          <SubmitButton fetcher={fetcher}>Add subscriber</SubmitButton>
-        </>
-      )}
-    </FormDialog>
-  );
-}
-
-function RowActions({ row }: { row: SubscriberRow }) {
-  const fetcher = useFetcher<Result>();
-  useActionToast(fetcher.data);
-  return (
-    <div className="flex flex-wrap gap-1">
-      <FormDialog
-        title="Edit tags"
-        description={row.email}
-        trigger={
-          <Button variant="outline" size="sm" className="h-11 md:h-8" aria-label={`Edit tags for ${row.email}`}>
-            Edit tags
-          </Button>
-        }
-      >
-        {(tagFetcher) => (
-          <>
-            <input type="hidden" name="intent" value="tags" />
-            <input type="hidden" name="id" value={row.id} />
-            <FormField label="Tags" name="tags" defaultValue={row.tags.join(", ")} hint="Separate tags with commas." />
-            <SubmitButton fetcher={tagFetcher}>Save tags</SubmitButton>
-          </>
-        )}
-      </FormDialog>
-      {(row.status === "subscribed" || row.status === "pending") && (
-        <Confirm
-          trigger={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-11 md:h-8"
-              disabled={fetcher.state !== "idle"}
-              aria-label={`Unsubscribe ${row.email}`}
-            >
-              Unsubscribe
-            </Button>
-          }
-          title="Unsubscribe this person?"
-          description={`${row.email} will stop getting marketing emails.`}
-          action="Unsubscribe"
-          destructive
-          onConfirm={() => fetcher.submit({ intent: "unsubscribe", id: row.id }, { method: "post" })}
-        />
-      )}
-    </div>
   );
 }

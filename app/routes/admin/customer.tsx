@@ -1,10 +1,14 @@
-import { Mail } from "lucide-react";
+import { Mail, PackageOpen } from "lucide-react";
+import { useEffect, useState } from "react";
 import { data, Link, useFetcher } from "react-router";
 import { z } from "zod";
+import { type ActionResult, useActionToast } from "~/components/admin/action-toast";
+import { useUnsavedGuard } from "~/components/admin/editor-state";
+import { EmptyList } from "~/components/admin/empty-list";
 import { customerName, getOrderPrefix } from "~/components/admin/order-format";
-import { useResultToast } from "~/components/admin/order-toast";
 import { PageHeader } from "~/components/admin/page-header";
-import { orderFulfilmentBadge, orderPaymentBadge, StatusBadge } from "~/components/admin/status-badge";
+import { SaveBar } from "~/components/admin/save-bar";
+import { OrderBadges } from "~/components/admin/status-badge";
 import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
@@ -14,7 +18,7 @@ import { type FieldErrors, parseForm } from "~/lib/forms.server";
 import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/customer";
 
-type Result = { ok?: string; error?: string; errors?: FieldErrors };
+type Result = ActionResult & { errors?: FieldErrors };
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData ? customerName(loaderData.customer) : "Customer"} | Admin` }];
@@ -64,7 +68,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   if (!parsed.ok) return data<Result>({ errors: parsed.errors }, { status: 400 });
   const { error } = await db.from("customers").update(parsed.data).eq("id", params.id);
   if (error) return data<Result>({ error: error.message }, { status: 400 });
-  return data<Result>({ ok: "Customer saved" });
+  return data<Result>({ message: "Customer saved" });
 }
 
 const MARKETING: Record<string, string> = {
@@ -76,9 +80,18 @@ const MARKETING: Record<string, string> = {
 };
 
 export default function Customer({ loaderData }: Route.ComponentProps) {
-  const { customer, subscriber, prefix } = loaderData;
-  const fetcher = useFetcher<Result>();
-  useResultToast(fetcher.data);
+  // A fresh form per customer, so typed values never carry over.
+  return <CustomerView key={loaderData.customer.id} {...loaderData} />;
+}
+
+function CustomerView({ customer, subscriber, prefix }: Route.ComponentProps["loaderData"]) {
+  const fetcher = useFetcher<Result>({ key: `customer-${customer.id}` });
+  useActionToast(fetcher.data);
+  const [dirty, setDirty] = useState(false);
+  const blocker = useUnsavedGuard(dirty);
+  useEffect(() => {
+    if (fetcher.data?.message) setDirty(false);
+  }, [fetcher.data]);
   const errors = fetcher.data?.errors ?? {};
   const paid = customer.orders.filter((order) => order.paid_at);
   const spent = paid.reduce((sum, order) => sum + order.total_cents - order.refunded_cents, 0);
@@ -111,7 +124,7 @@ export default function Customer({ loaderData }: Route.ComponentProps) {
         <section className="min-w-0">
           <h2 className="mb-2 text-lg font-medium">Orders</h2>
           {customer.orders.length === 0 ? (
-            <p className="bg-card text-muted-foreground rounded-lg border px-4 py-6">No orders yet.</p>
+            <EmptyList icon={PackageOpen} title="No orders yet" text="Their orders will be listed here." />
           ) : (
             <ul className="bg-card divide-y rounded-lg border">
               {customer.orders.map((order) => (
@@ -126,14 +139,7 @@ export default function Customer({ loaderData }: Route.ComponentProps) {
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-muted-foreground">{formatDate(order.created_at)}</span>
-                      {order.cancelled_at ? (
-                        <StatusBadge tone="danger">Cancelled</StatusBadge>
-                      ) : (
-                        <>
-                          {orderPaymentBadge(order.payment_status)}
-                          {orderFulfilmentBadge(order.fulfilment_status)}
-                        </>
-                      )}
+                      <OrderBadges order={order} />
                     </span>
                   </Link>
                 </li>
@@ -145,7 +151,7 @@ export default function Customer({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-4">
           <section className="bg-card rounded-lg border p-4">
             <h2 className="mb-3 text-lg font-medium">Details</h2>
-            <fetcher.Form method="post" className="grid gap-3" key={customer.id}>
+            <fetcher.Form id="customer" method="post" className="grid gap-3" onChange={() => setDirty(true)}>
               <FormField
                 label="First name"
                 name="first_name"
@@ -166,7 +172,6 @@ export default function Customer({ loaderData }: Route.ComponentProps) {
                 hint="Separate with commas. Campaigns can be sent to a tag."
                 error={errors.tags}
               />
-              <SubmitButton fetcher={fetcher}>Save customer</SubmitButton>
             </fetcher.Form>
           </section>
 
@@ -203,6 +208,17 @@ export default function Customer({ loaderData }: Route.ComponentProps) {
           </section>
         </div>
       </div>
+      <SaveBar
+        dirty={dirty}
+        busy={fetcher.state !== "idle"}
+        saved={Boolean(fetcher.data?.message)}
+        problems={Object.keys(errors).length}
+        blocker={blocker}
+      >
+        <SubmitButton fetcher={fetcher} form="customer">
+          Save customer
+        </SubmitButton>
+      </SaveBar>
     </>
   );
 }

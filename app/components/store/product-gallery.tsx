@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { StoredImage } from "~/components/stored-image";
 import { cn } from "~/lib/utils";
+import { LeadPhoto } from "./product-photo";
 
 export type GalleryImage = { id: string; path: string; alt: string; variantId: string | null };
 
-type Props = { images: GalleryImage[]; title: string; variantId: string };
+type Props = { images: GalleryImage[]; title: string; handle: string; variantId: string };
+
+const LARGE_PHOTO = "(min-width: 80rem) 36rem, 50vw";
 
 /** Swipe on phones; large image with thumbnails on desktop. */
-export function ProductGallery({ images, title, variantId }: Props) {
+export function ProductGallery({ images, title, handle, variantId }: Props) {
   const linked = Math.max(
     0,
     images.findIndex((image) => image.variantId === variantId),
@@ -22,7 +25,7 @@ export function ProductGallery({ images, title, variantId }: Props) {
   }, [linked]);
 
   if (!images.length) {
-    return <StoredImage path={null} alt={title} sizes="100vw" className="aspect-[4/5] w-full rounded-lg" />;
+    return <StoredImage path={null} alt={title} sizes="100vw" className="aspect-[3/4] w-full rounded-lg" />;
   }
   const current = images[active] ?? images[0];
   const many = images.length > 1;
@@ -43,13 +46,22 @@ export function ProductGallery({ images, title, variantId }: Props) {
         >
           {images.map((image, index) => (
             <li key={image.id} className="w-full shrink-0 snap-center">
-              <StoredImage
-                path={image.path}
-                alt={image.alt || `${title}, photo ${index + 1}`}
-                sizes="100vw"
-                priority={index === 0}
-                className="aspect-[4/5] max-h-[65svh] w-full sm:rounded-lg"
-              />
+              {index === 0 ? (
+                <LeadPhoto
+                  path={image.path}
+                  alt={image.alt || title}
+                  handle={handle}
+                  sizes="100vw"
+                  className="aspect-[3/4] max-h-[65svh] w-full sm:rounded-lg"
+                />
+              ) : (
+                <StoredImage
+                  path={image.path}
+                  alt={image.alt || `${title}, photo ${index + 1}`}
+                  sizes="100vw"
+                  className="aspect-[3/4] max-h-[65svh] w-full max-sm:outline-0 sm:rounded-lg"
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -75,19 +87,29 @@ export function ProductGallery({ images, title, variantId }: Props) {
                     index === active ? "border-brand" : "border-transparent",
                   )}
                 >
-                  <StoredImage path={image.path} alt="" sizes="5rem" className="aspect-square w-full" />
+                  <StoredImage path={image.path} alt="" sizes="5rem" className="aspect-[3/4] w-full" />
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <StoredImage
-          path={current.path}
-          alt={current.alt || title}
-          sizes="(min-width: 80rem) 40rem, 50vw"
-          priority
-          className="aspect-[4/5] min-w-0 flex-1 rounded-lg"
-        />
+        {active === 0 ? (
+          <LeadPhoto
+            path={current.path}
+            alt={current.alt || title}
+            handle={handle}
+            sizes={LARGE_PHOTO}
+            className="aspect-[3/4] min-w-0 flex-1 rounded-lg"
+          />
+        ) : (
+          <StoredImage
+            path={current.path}
+            alt={current.alt || title}
+            sizes={LARGE_PHOTO}
+            priority
+            className="aspect-[3/4] min-w-0 flex-1 rounded-lg"
+          />
+        )}
       </div>
     </div>
   );

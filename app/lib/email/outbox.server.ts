@@ -245,7 +245,7 @@ async function loadVariant({ env, db }: Job, variantId: string, mustBeLive: bool
   )[0];
   if (!variant) throw new Skip("The product no longer exists");
   const product = variant.products;
-  if (mustBeLive && product.status !== "active") throw new Skip("The product is not on sale");
+  if (mustBeLive && !["active", "unlisted"].includes(product.status)) throw new Skip("The product is not on sale");
   const images = [...product.product_images].sort((a, b) => a.position - b.position);
   const photo = images.find((image) => image.variant_id === variant.id) ?? images[0];
   const was = variant.compare_at_price_cents ?? 0;

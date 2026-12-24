@@ -5,6 +5,7 @@ import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { useFormErrors } from "~/hooks/use-form-errors";
 import { safeRedirectPath } from "~/lib/auth.server";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
@@ -35,14 +36,15 @@ const schema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("password"), email, password: z.string().min(1, "Enter your password") }),
 ]);
 
-type Result = { step: "email" | "code"; email?: string; errors?: FieldErrors; message?: string };
+type Result = { step: "email" | "code"; email?: string; resent?: boolean; errors?: FieldErrors; message?: string };
 
 export async function action({ request, url, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const { db } = context.get(sessionContext);
   const formData = await request.formData();
   const typedEmail = String(formData.get("email") ?? "");
-  const step = formData.get("intent") === "verify-code" ? "code" : "email";
+  // Both buttons on the code screen come back to the code screen.
+  const step = formData.has("code") ? "code" : "email";
   if (await isRateLimited(request, env, "login"))
     return data<Result>({ step, email: typedEmail, message: RATE_LIMIT_MESSAGE }, { status: 429 });
   const form = parseForm(schema, formData);
@@ -58,13 +60,13 @@ export async function action({ request, url, context }: Route.ActionArgs) {
       if (error)
         return data<Result>(
           {
-            step: "email",
+            step,
             email: form.data.email,
             message: "We couldn't send a code just now. Wait a minute, then try again.",
           },
           { status: 400 },
         );
-      return data<Result>({ step: "code", email: form.data.email });
+      return data<Result>({ step: "code", email: form.data.email, resent: step === "code" });
     }
     case "verify-code": {
       const { error } = await db.auth.verifyOtp({ email: form.data.email, token: form.data.code, type: "email" });
@@ -98,12 +100,14 @@ export async function action({ request, url, context }: Route.ActionArgs) {
 export default function Login({ actionData }: Route.ComponentProps) {
   const [params] = useSearchParams();
   const usePassword = params.get("with") === "password";
-  const errors = actionData?.errors ?? {};
+  const { errors, onChange } = useFormErrors(actionData?.errors);
+  const next = params.get("next");
+  const register = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
   const withParam = (value: string | null) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set("with", value);
-    else next.delete("with");
-    return `?${next}`;
+    const search = new URLSearchParams(params);
+    if (value) search.set("with", value);
+    else search.delete("with");
+    return `?${search}`;
   };
 
   if (actionData?.step === "code") {
@@ -112,9 +116,15 @@ export default function Login({ actionData }: Route.ComponentProps) {
         title="Check your email"
         intro={<>We sent a 6-digit code to {actionData.email}. It works for one hour.</>}
       >
-        <Form method="post" className="grid gap-5" noValidate>
+        {/* The keys stop React from reusing the email box, and what is in it, as the code box. */}
+        <Form key="code" method="post" className="grid gap-5" noValidate onChange={onChange}>
           <input type="hidden" name="email" value={actionData.email} />
           {actionData.message && <Problem message={actionData.message} />}
+          {actionData.resent && (
+            <Alert role="status">
+              <AlertDescription>We sent a new code to {actionData.email}. Use the newest one.</AlertDescription>
+            </Alert>
+          )}
           <FormField
             label="Code"
             name="code"
@@ -146,10 +156,23 @@ export default function Login({ actionData }: Route.ComponentProps) {
     <AuthPage
       title="Sign in"
       intro={
-        usePassword ? undefined : "Enter your email and we'll send you a code. New here? This creates your account too."
+        usePassword
+          ? undefined
+          : next?.startsWith("/account")
+            ? "Enter the email you ordered with and we'll send you a code. Guest orders show up too."
+            : "Enter your email and we'll send you a code. New here? This creates your account too."
       }
     >
-      <Form method="post" className="grid gap-5" noValidate>
+      <Form key="email" method="post" className="grid gap-5" noValidate onChange={onChange}>
+        {usePassword && (
+          <p className="text-muted-foreground">
+            Had an account on our old shop? That password won't work here.{" "}
+            <Link to={withParam(null)} replace className="text-brand underline underline-offset-4">
+              Sign in with a code
+            </Link>{" "}
+            instead.
+          </p>
+        )}
         {actionData?.message && <Problem message={actionData.message} />}
         {!actionData && params.has("expired") && (
           <Problem message="That link has expired or was already used. Sign in with an emailed code instead." />
@@ -187,18 +210,20 @@ export default function Login({ actionData }: Route.ComponentProps) {
           </SubmitButton>
         )}
       </Form>
-      <div className="grid gap-2 border-t pt-5">
-        <Button asChild variant="outline" size="lg">
+      <div className="grid gap-1">
+        <Button asChild variant="link" size="lg">
           <Link to={withParam(usePassword ? null : "password")} replace>
-            {usePassword ? "Email me a code instead" : "Use a password instead"}
+            {usePassword ? "Sign in with a code instead" : "Use a password instead"}
           </Link>
         </Button>
-        <p className="text-muted-foreground mt-2 text-center text-sm">
-          Rather choose a password?{" "}
-          <Link to="/register" className="text-brand underline underline-offset-4">
-            Create an account
-          </Link>
-        </p>
+        {!usePassword && (
+          <p className="text-muted-foreground mt-2 text-center text-sm">
+            Rather choose a password?{" "}
+            <Link to={register} className="text-brand underline underline-offset-4">
+              Create an account
+            </Link>
+          </p>
+        )}
       </div>
     </AuthPage>
   );

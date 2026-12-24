@@ -28,11 +28,11 @@ grant execute on function public.available_units(public.product_variants), publi
   to anon, authenticated;
 
 create policy "Anyone reads live products" on public.products for select
-  using (status = 'active' and published_at <= now());
+  using (status in ('active', 'unlisted') and published_at <= now());
 create policy "Anyone reads variants of live products" on public.product_variants for select
-  using (exists (select 1 from public.products p where p.id = product_id and p.status = 'active' and p.published_at <= now()));
+  using (exists (select 1 from public.products p where p.id = product_id and p.status in ('active', 'unlisted') and p.published_at <= now()));
 create policy "Anyone reads images of live products" on public.product_images for select
-  using (exists (select 1 from public.products p where p.id = product_id and p.status = 'active' and p.published_at <= now()));
+  using (exists (select 1 from public.products p where p.id = product_id and p.status in ('active', 'unlisted') and p.published_at <= now()));
 create policy "Anyone reads published collections" on public.collections for select using (is_published);
 create policy "Anyone reads collection contents" on public.collection_products for select using (true);
 create policy "Anyone reads published pages" on public.pages for select using (is_published and published_at <= now());

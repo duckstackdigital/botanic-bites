@@ -4,11 +4,11 @@ import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { DataList } from "~/components/admin/data-list";
 import { discountState } from "~/components/admin/discount-rules";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { StatusBadge } from "~/components/admin/status-badge";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney } from "~/lib/format";
 import { must } from "~/lib/supabase.server";
@@ -18,6 +18,7 @@ const TABS = [
   { value: "active", label: "Active" },
   { value: "scheduled", label: "Scheduled" },
   { value: "expired", label: "Expired" },
+  { value: "off", label: "Off" },
   { value: "all", label: "All" },
 ];
 const BADGES = {
@@ -62,6 +63,13 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   };
 }
 
+const Ends = ({ at }: { at: string }) => (
+  <>
+    <span className="md:hidden">Ends </span>
+    {formatDate(at)}
+  </>
+);
+
 export default function Page({ loaderData }: Route.ComponentProps) {
   const [params, setParams] = useSearchParams();
   const deleted = params.has("deleted");
@@ -103,6 +111,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           },
           {
             header: "Value",
+            phone: "end",
             cell: (row) =>
               row.kind === "percentage"
                 ? `${row.value}% off`
@@ -112,26 +121,42 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           },
           {
             header: "Status",
-            cell: (row) => <StatusBadge tone={BADGES[row.state][0]}>{BADGES[row.state][1]}</StatusBadge>,
+            phone: "badge",
+            cell: (row) => (
+              <span className={row.state === "active" ? "max-md:hidden" : undefined}>
+                <StatusBadge tone={BADGES[row.state][0]}>{BADGES[row.state][1]}</StatusBadge>
+              </span>
+            ),
           },
-          { header: "Used", cell: (row) => (row.usageLimit ? `${row.uses} of ${row.usageLimit}` : row.uses) },
-          { header: "Ends", cell: (row) => (row.endsAt ? formatDate(row.endsAt) : "No end date"), align: "right" },
+          {
+            header: "Used",
+            phone: "meta",
+            cell: (row) => (
+              <>
+                <span className="md:hidden">Used </span>
+                {row.usageLimit ? `${row.uses} of ${row.usageLimit}` : row.uses}
+              </>
+            ),
+          },
+          {
+            header: "Ends",
+            phone: "meta",
+            align: "right",
+            cell: (row) => (row.endsAt ? <Ends at={row.endsAt} /> : null),
+          },
         ]}
         empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Tag />
-              </EmptyMedia>
-              <EmptyTitle>{loaderData.hasAny ? "Nothing in this list" : "No discounts yet"}</EmptyTitle>
-              <EmptyDescription>
-                {loaderData.hasAny
-                  ? "Try another tab or search."
-                  : "Add a code to share, or a discount that applies by itself at checkout."}
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>{addButton}</EmptyContent>
-          </Empty>
+          <EmptyList
+            icon={Tag}
+            title={loaderData.hasAny ? "Nothing in this list" : "No discounts yet"}
+            text={
+              loaderData.hasAny
+                ? "Try another tab or search."
+                : "Add a code to share, or a discount that applies by itself at checkout."
+            }
+          >
+            {addButton}
+          </EmptyList>
         }
       />
     </>

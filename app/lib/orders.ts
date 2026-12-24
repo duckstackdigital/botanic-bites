@@ -10,6 +10,12 @@ type OrderState = {
 /** What a customer needs to know about their order right now, in plain words. */
 export function orderStage(order: OrderState): OrderStage {
   const pickup = order.shipping_kind === "pickup";
+  if (order.cancelled_at && order.payment_status === "pending")
+    return {
+      title: "Order not completed",
+      body: "We didn't receive a payment, so we released the plants. If you did pay, contact us with your order number.",
+      tone: "stopped",
+    };
   if (order.cancelled_at) return { title: "Cancelled", body: "This order was cancelled.", tone: "stopped" };
   if (order.payment_status === "pending")
     return {

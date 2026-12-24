@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
+import { toast } from "sonner";
+import { SelectField } from "~/components/admin/editor-fields";
 import { ImageUpload } from "~/components/admin/image-upload";
-import { Confirm } from "~/components/admin/mailroom-parts";
 import { type PickerItem, ProductPicker } from "~/components/admin/product-picker";
 import { Button } from "~/components/ui/button";
 import {
@@ -12,9 +13,10 @@ import {
 } from "~/components/ui/dropdown-menu";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
+import { NativeSelectOption } from "~/components/ui/native-select";
 import { Textarea } from "~/components/ui/textarea";
 import { BLOCK_LABELS, type Block, type BlockType, MAX_BLOCKS, MAX_PRODUCTS, newBlock } from "~/lib/email/blocks";
+import { cn } from "~/lib/utils";
 
 type Props = {
   blocks: Block[];
@@ -24,6 +26,43 @@ type Props = {
 };
 
 export function BlockEditor({ blocks, onChange, products, codes }: Props) {
+  const [newest, setNewest] = useState<string | null>(null);
+  const toFocus = useRef<string | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  // Undo runs later, so it needs the blocks as they are then.
+  const latest = useRef(blocks);
+  latest.current = blocks;
+
+  const add = (type: BlockType) => {
+    const block = newBlock(type);
+    toFocus.current = block.id;
+    setNewest(block.id);
+    onChange([...blocks, block]);
+  };
+  const remove = (index: number) => {
+    const block = blocks[index];
+    onChange(blocks.filter((b) => b.id !== block.id));
+    toast("Block removed", {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          const current = latest.current;
+          onChange([...current.slice(0, index), block, ...current.slice(index)]);
+        },
+      },
+    });
+  };
+  /** Runs as the menu closes: goes to the new block instead of back to the menu button. */
+  const focusNewBlock = (event: Event) => {
+    const field = list.current?.querySelector<HTMLElement>(
+      `[data-block="${toFocus.current}"] [data-fields] :is(input:not([type=file], [type=hidden]), textarea, select, button)`,
+    );
+    toFocus.current = null;
+    if (!field) return;
+    event.preventDefault();
+    field.scrollIntoView({ block: "center" });
+    field.focus({ preventScroll: true });
+  };
   const update = (index: number, block: Block) => onChange(blocks.map((b, i) => (i === index ? block : b)));
   const move = (from: number, to: number) => {
     const next = [...blocks];
@@ -32,24 +71,31 @@ export function BlockEditor({ blocks, onChange, products, codes }: Props) {
   };
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {blocks.length === 0 && (
         <p className="text-muted-foreground rounded-lg border border-dashed p-4">
           This email is empty. Add a heading to start.
         </p>
       )}
-      <ol className="grid gap-3">
+      <ol ref={list} className="grid grid-cols-1 gap-3">
         {blocks.map((block, index) => {
           const name = `${BLOCK_LABELS[block.type]}, block ${index + 1}`;
           return (
-            <li key={block.id} className="bg-card grid gap-3 rounded-lg border p-3">
+            <li
+              key={block.id}
+              data-block={block.id}
+              className={cn(
+                "bg-card grid grid-cols-1 gap-3 rounded-lg border p-3",
+                block.id === newest &&
+                  "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200",
+              )}
+            >
               <div className="flex items-center gap-1">
                 <h3 className="mr-auto text-sm font-medium">{BLOCK_LABELS[block.type]}</h3>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-11 md:size-9"
                   aria-label={`Move ${name} up`}
                   disabled={index === 0}
                   onClick={() => move(index, index - 1)}
@@ -60,7 +106,6 @@ export function BlockEditor({ blocks, onChange, products, codes }: Props) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-11 md:size-9"
                   aria-label={`Move ${name} down`}
                   disabled={index === blocks.length - 1}
                   onClick={() => move(index, index + 1)}
@@ -71,7 +116,6 @@ export function BlockEditor({ blocks, onChange, products, codes }: Props) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-11 md:size-9"
                   aria-label={`Duplicate ${name}`}
                   disabled={blocks.length >= MAX_BLOCKS}
                   onClick={() =>
@@ -84,40 +128,33 @@ export function BlockEditor({ blocks, onChange, products, codes }: Props) {
                 >
                   <Copy aria-hidden />
                 </Button>
-                <Confirm
-                  trigger={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-11 md:size-9"
-                      aria-label={`Remove ${name}`}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  }
-                  title={`Remove this ${BLOCK_LABELS[block.type].toLowerCase()} block?`}
-                  description="Its content is removed from the email."
-                  action="Remove block"
-                  destructive
-                  onConfirm={() => onChange(blocks.filter((b) => b.id !== block.id))}
-                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove ${name}`}
+                  onClick={() => remove(index)}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
               </div>
-              <Fields block={block} onChange={(next) => update(index, next)} products={products} codes={codes} />
+              <div data-fields className="grid grid-cols-1 gap-3">
+                <Fields block={block} onChange={(next) => update(index, next)} products={products} codes={codes} />
+              </div>
             </li>
           );
         })}
       </ol>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" className="h-11" disabled={blocks.length >= MAX_BLOCKS}>
+          <Button type="button" variant="outline" disabled={blocks.length >= MAX_BLOCKS}>
             <Plus aria-hidden />
             Add block
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" className="w-56">
+        <DropdownMenuContent align="center" className="w-56" onCloseAutoFocus={focusNewBlock}>
           {(Object.keys(BLOCK_LABELS) as BlockType[]).map((type) => (
-            <DropdownMenuItem key={type} className="min-h-11" onSelect={() => onChange([...blocks, newBlock(type)])}>
+            <DropdownMenuItem key={type} className="min-h-11" onSelect={() => add(type)}>
               {BLOCK_LABELS[type]}
             </DropdownMenuItem>
           ))}
@@ -187,35 +224,30 @@ function Fields({ block, onChange, products, codes }: FieldsProps) {
     case "products":
       return (
         <>
-          <ProductPicker
-            items={products}
-            value={block.productIds}
-            reorder
-            onChange={(ids) => onChange({ ...block, productIds: ids.slice(0, MAX_PRODUCTS) })}
-          />
+          <div className="*:grid-cols-1">
+            <ProductPicker
+              items={products}
+              value={block.productIds}
+              reorder
+              onChange={(ids) => onChange({ ...block, productIds: ids.slice(0, MAX_PRODUCTS) })}
+            />
+          </div>
           <p className="text-muted-foreground text-sm">Up to {MAX_PRODUCTS}, shown two per row with current prices.</p>
         </>
       );
     case "discount":
       return (
         <>
-          <div className="grid gap-1.5">
-            <Label htmlFor={id}>Code</Label>
-            <NativeSelect
-              id={id}
-              value={block.code}
-              onChange={(event) => onChange({ ...block, code: event.target.value })}
-            >
-              <NativeSelectOption value="">
-                {codes.length ? "Choose a code" : "Create a code under Discounts first"}
+          <SelectField label="Code" value={block.code} onChange={(code) => onChange({ ...block, code })}>
+            <NativeSelectOption value="">
+              {codes.length ? "Choose a code" : "Create a code under Discounts first"}
+            </NativeSelectOption>
+            {[...new Set([...codes, ...(block.code ? [block.code] : [])])].map((code) => (
+              <NativeSelectOption key={code} value={code}>
+                {code}
               </NativeSelectOption>
-              {[...new Set([...codes, ...(block.code ? [block.code] : [])])].map((code) => (
-                <NativeSelectOption key={code} value={code}>
-                  {code}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
+            ))}
+          </SelectField>
           {text("Note under the code", block.note, (value) => ({ ...block, note: value }), "Ends Sunday.")}
         </>
       );

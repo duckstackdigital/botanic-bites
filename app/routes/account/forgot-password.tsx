@@ -35,6 +35,7 @@ export default function ForgotPassword({ actionData }: Route.ComponentProps) {
   if (actionData?.sentTo) {
     return (
       <AuthPage title="Check your email" intro={`If ${actionData.sentTo} has an account, a reset link is on its way.`}>
+        <p className="text-muted-foreground text-sm">Nothing after a few minutes? Look in your spam folder.</p>
         <Button asChild variant="outline" size="lg">
           <Link to="/login">Back to sign in</Link>
         </Button>

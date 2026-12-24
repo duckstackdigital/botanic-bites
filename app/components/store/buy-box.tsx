@@ -8,6 +8,8 @@ import { Input } from "~/components/ui/input";
 import { MAX_LINE_QUANTITY } from "~/lib/constants";
 import { formatMoney } from "~/lib/format";
 import type { StockAlertResult } from "~/routes/store/stock-alert";
+import { AddToCartButton } from "./add-to-cart-button";
+import { OnChange } from "./on-change";
 import type { Variant } from "./variants";
 
 type CartResult = { ok: boolean; message: string; count: number };
@@ -24,7 +26,10 @@ export function useAddToCart() {
       toast.error(fetcher.data.message);
       return;
     }
-    toast.success(fetcher.data.message, { action: { label: "View cart", onClick: () => navigate("/cart") } });
+    toast.success(fetcher.data.message, {
+      duration: 6000,
+      action: { label: "View cart", onClick: () => navigate("/cart") },
+    });
   }, [fetcher.data, navigate]);
 
   return { fetcher, formId };
@@ -82,64 +87,88 @@ export function AddToCartForm({ fetcher, formId, variant }: AddProps) {
           </Button>
         </div>
       </div>
-      <SubmitButton fetcher={fetcher} size="lg" className="hidden flex-1 lg:inline-flex">
-        Add to cart
-      </SubmitButton>
+      <AddToCartButton fetcher={fetcher} className="hidden flex-1 lg:inline-flex" />
     </fetcher.Form>
   );
 }
 
-export function StockAlertForm({ id, variantId }: { id: string; variantId: string }) {
+/** Shared by the form and the phone bar, so both know when someone has signed up. */
+export function useStockAlert(variantId: string) {
   const fetcher = useFetcher<StockAlertResult>();
-  if (fetcher.data?.ok) {
+  const inputId = useId();
+  // Each size has its own list, so an answer only counts for the size it was about.
+  const result = fetcher.data?.variantId === variantId ? fetcher.data : undefined;
+  return { fetcher, inputId, result };
+}
+
+type AlertProps = ReturnType<typeof useStockAlert> & { variantId: string };
+
+export function StockAlertForm({ fetcher, inputId, result, variantId }: AlertProps) {
+  if (result?.ok) {
     return (
-      <p id={id} role="status" className="bg-accent rounded-md p-4">
-        {fetcher.data.message}
+      <p role="status" className="bg-accent rounded-md p-4">
+        {result.message}
       </p>
     );
   }
   return (
-    <fetcher.Form id={id} method="post" action="/stock-alert" className="scroll-mt-24">
-      <p className="mb-2 font-bold">Sold out</p>
+    <fetcher.Form method="post" action="/stock-alert">
+      <label htmlFor={inputId} className="mb-2 block font-bold">
+        Get an email when it's back
+      </label>
       <input type="hidden" name="variantId" value={variantId} />
       <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
+          id={inputId}
           type="email"
           name="email"
           required
           autoComplete="email"
           placeholder="you@example.com"
-          aria-label="Email address"
+          aria-invalid={Boolean(result)}
+          aria-describedby={result ? `${inputId}-error` : undefined}
           className="bg-card h-12"
         />
         <SubmitButton fetcher={fetcher} size="lg">
-          Email me when it's back
+          Email me
         </SubmitButton>
       </div>
-      {fetcher.data && (
-        <p role="alert" className="text-destructive mt-2 text-sm">
-          {fetcher.data.message}
+      {result && (
+        <p id={`${inputId}-error`} role="alert" className="text-destructive mt-2 text-sm">
+          {result.message}
         </p>
       )}
     </fetcher.Form>
   );
 }
 
-type BarProps = ReturnType<typeof useAddToCart> & { variant: Variant; alertFormId: string };
+type BarProps = ReturnType<typeof useAddToCart> & { variant: Variant; alert: ReturnType<typeof useStockAlert> };
 
 /** Keeps price and the main action within thumb reach on phones. */
-export function MobileBuyBar({ fetcher, formId, variant, alertFormId }: BarProps) {
+export function MobileBuyBar({ fetcher, formId, variant, alert }: BarProps) {
   return (
     <div className="bg-background sticky bottom-0 z-30 -mx-4 mt-6 flex items-center gap-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:hidden">
-      <p className="text-lg font-bold tabular-nums">{formatMoney(variant.price_cents)}</p>
+      <p className="text-lg leading-tight font-bold tabular-nums">
+        <OnChange value={variant.price_cents} effect="fade-in-0 duration-150">
+          {formatMoney(variant.price_cents)}
+        </OnChange>
+        {variant.title !== "Default" && (
+          <span className="text-muted-foreground block max-w-28 truncate text-sm font-normal">{variant.title}</span>
+        )}
+      </p>
       {variant.available_units > 0 ? (
-        <SubmitButton fetcher={fetcher} form={formId} size="lg" className="flex-1">
-          Add to cart
-        </SubmitButton>
+        <AddToCartButton fetcher={fetcher} form={formId} className="flex-1" />
+      ) : alert.result?.ok ? (
+        <p className="text-muted-foreground flex-1 text-sm">We'll email you when it's back.</p>
       ) : (
-        <Button asChild size="lg" variant="outline" className="flex-1">
-          <a href={`#${alertFormId}`}>Email me when it's back</a>
+        <Button
+          size="lg"
+          variant="outline"
+          className="flex-1"
+          onClick={() => document.getElementById(alert.inputId)?.focus()}
+        >
+          Get a restock email
         </Button>
       )}
     </div>

@@ -1,8 +1,10 @@
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import { DataList } from "~/components/admin/data-list";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
-import { EmptyList, MailStatus } from "~/components/admin/mailroom-parts";
+import { MailroomNav } from "~/components/admin/mailroom-nav";
+import { MailStatus } from "~/components/admin/mailroom-parts";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
 import { Button } from "~/components/ui/button";
@@ -92,7 +94,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
 export default function Campaigns({ loaderData }: Route.ComponentProps) {
   const { rows, tabs, tab, page, total, search } = loaderData;
   const newButton = (
-    <Button asChild className="h-11 md:h-9">
+    <Button asChild>
       <Link to="/admin/mailroom/campaigns/new">
         <Plus aria-hidden />
         New campaign
@@ -101,6 +103,7 @@ export default function Campaigns({ loaderData }: Route.ComponentProps) {
   );
   return (
     <>
+      <MailroomNav />
       <PageHeader title="Campaigns" description="Emails you send to your subscribers." actions={newButton} />
       <ListToolbar placeholder="Search campaigns" tabs={tabs} />
       <DataList
@@ -109,10 +112,15 @@ export default function Campaigns({ loaderData }: Route.ComponentProps) {
         href={(row) => `/admin/mailroom/campaigns/${row.id}`}
         columns={[
           { header: "Campaign", primary: true, cell: (row) => row.title },
-          { header: "Status", cell: (row) => <MailStatus status={row.status} /> },
-          { header: "Audience", cell: (row) => row.audience },
+          {
+            header: "Status",
+            phone: tab === "drafts" ? undefined : "badge",
+            cell: (row) => <MailStatus status={row.status} />,
+          },
+          { header: "Audience", phone: "meta", cell: (row) => row.audience },
           {
             header: tab === "scheduled" ? "Sends" : tab === "sent" ? "Started" : "Edited",
+            phone: "meta",
             cell: (row) => formatDateTime(row.date),
           },
           ...(tab === "sent"

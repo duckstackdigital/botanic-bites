@@ -1,7 +1,7 @@
 import { FormField } from "~/components/form-field";
 import { useRootData } from "~/hooks/use-root-data";
 import { slugify } from "~/lib/format";
-import { Section } from "./product-fields";
+import { Section } from "./editor-fields";
 
 type Props = {
   /** URL path in front of the handle, e.g. "/products/". */
@@ -40,7 +40,7 @@ export function SeoFields(props: Props) {
         {description && <p className="text-muted-foreground line-clamp-2 text-sm">{description}</p>}
       </div>
       <FormField
-        label="URL handle"
+        label="Web address"
         name="handle"
         value={props.handle}
         required

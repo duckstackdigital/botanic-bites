@@ -13,7 +13,7 @@ export function Breadcrumbs({ trail, current }: { trail: { to: string; label: st
   return (
     <Breadcrumb className="mb-4">
       <BreadcrumbList>
-        {trail.map((item) => (
+        {trail.map((item, index) => (
           <Fragment key={item.to}>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
@@ -22,10 +22,11 @@ export function Breadcrumbs({ trail, current }: { trail: { to: string; label: st
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className={index === trail.length - 1 ? "max-sm:hidden" : undefined} />
           </Fragment>
         ))}
-        <BreadcrumbItem>
+        {/* The title right below says the same on phones. */}
+        <BreadcrumbItem className="max-sm:hidden">
           <BreadcrumbPage>{current}</BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>

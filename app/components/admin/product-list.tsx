@@ -1,10 +1,18 @@
+import { ChevronDown } from "lucide-react";
 import { Link } from "react-router";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { Spinner } from "~/components/ui/spinner";
 import { formatMoney, pluralise } from "~/lib/format";
-import { ConfirmAction } from "./product-confirm";
+import { ConfirmAction } from "./confirm-action";
+import { statusLabel } from "./product-status";
 import { StatusBadge } from "./status-badge";
 
 export type ProductRow = {
@@ -75,22 +83,22 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
             >
               <StoredImage path={row.image} alt="" sizes="4rem" className="size-16 shrink-0 rounded-md" />
               <span className="grid min-w-0 flex-1 gap-1 md:grid-cols-[minmax(0,1fr)_7rem_14rem_10rem] md:items-center md:gap-4">
-                <span className="truncate font-medium">{row.title}</span>
-                <span className="flex gap-1">
-                  <StatusBadge tone={row.status === "active" ? "success" : "neutral"}>
-                    {row.status === "active" ? "Active" : row.status === "draft" ? "Draft" : "Archived"}
-                  </StatusBadge>
+                <span className="line-clamp-2 font-medium md:line-clamp-1">{row.title}</span>
+                <span className="flex gap-1 empty:hidden md:empty:block">
+                  {row.status !== "active" && <StatusBadge tone="neutral">{statusLabel(row.status)}</StatusBadge>}
                   {row.soldOut && <StatusBadge tone="warning">Sold out</StatusBadge>}
                 </span>
-                <span className="text-muted-foreground text-sm">{stock(row)}</span>
-                <span className="text-sm tabular-nums md:text-right">{price(row)}</span>
+                <span className="text-muted-foreground flex gap-2 text-sm md:contents">
+                  <span className="empty:hidden md:empty:block">{row.soldOut ? "" : stock(row)}</span>
+                  <span className="text-foreground tabular-nums md:text-right">{price(row)}</span>
+                </span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
       {chosen.length > 0 && (
-        <div className="bg-card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-b-lg border-t p-3 md:bottom-0">
+        <div className="bg-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-b-lg border-t p-3 motion-safe:duration-200 md:bottom-0">
           <p className="mr-auto flex items-center gap-2 text-sm" role="status">
             {busy && <Spinner />}
             {chosen.length} selected
@@ -98,20 +106,31 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
           <Button size="sm" disabled={busy} onClick={() => onBulk("active")}>
             Publish
           </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => onBulk("draft")}>
-            Move to draft
-          </Button>
-          <ConfirmAction
-            trigger={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline" disabled={busy}>
-                Archive
+                More
+                <ChevronDown aria-hidden />
               </Button>
-            }
-            title={`Archive ${pluralise(chosen.length, "product")}?`}
-            description="They leave the shop but keep their stock and order history."
-            action="Archive"
-            onConfirm={() => onBulk("archived")}
-          />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("draft")}>
+                Move to draft
+              </DropdownMenuItem>
+              <ConfirmAction
+                trigger={
+                  // Keeps the menu, and so this question, open.
+                  <DropdownMenuItem className="min-h-11" onSelect={(event) => event.preventDefault()}>
+                    Archive
+                  </DropdownMenuItem>
+                }
+                title={`Archive ${pluralise(chosen.length, "product")}?`}
+                description="They leave the shop but keep their stock and order history."
+                action="Archive"
+                onConfirm={() => onBulk("archived")}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
     </div>

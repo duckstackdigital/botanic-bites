@@ -7,15 +7,14 @@ export function CollectionTile({ collection, sizes }: { collection: CollectionTi
   return (
     <article className="group relative">
       <div className="aspect-[3/4] overflow-hidden rounded-lg">
-        <StoredImage
-          path={collection.image_path}
-          alt=""
-          sizes={sizes}
-          className="size-full transition-transform duration-500 group-hover:scale-[1.03]"
-        />
+        <StoredImage path={collection.image_path} alt="" sizes={sizes} className="size-full" />
       </div>
       <h3 className="mt-3 text-lg leading-snug font-medium">
-        <Link to={`/collections/${collection.handle}`} prefetch="intent" className="after:absolute after:inset-0">
+        <Link
+          to={`/collections/${collection.handle}`}
+          prefetch="intent"
+          className="underline-offset-4 group-hover:underline after:absolute after:inset-0"
+        >
           {collection.title}
         </Link>
       </h3>

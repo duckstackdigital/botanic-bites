@@ -46,8 +46,8 @@ export function summarise(draft: DiscountDraft, collections: string[], products:
   const amount = parseMoney(draft.value);
   let what: string;
   if (draft.kind === "free_shipping") what = "Free delivery";
-  else if (draft.kind === "percentage") what = `${draft.value || "?"}% off`;
-  else what = `${amount === null ? "R?" : formatMoney(amount)} off`;
+  else if (draft.kind === "percentage") what = draft.value ? `${draft.value}% off` : "A percentage off";
+  else what = amount === null ? "An amount off" : `${formatMoney(amount)} off`;
 
   const scope =
     draft.appliesTo === "all"
@@ -74,9 +74,11 @@ export function summarise(draft: DiscountDraft, collections: string[], products:
   const ends = fromLocalInput(draft.endsAt);
   if (ends) conditions.push(`until ${formatDateTime(ends)}`);
 
-  const how = draft.automatic ? "Applies by itself" : `With code ${draft.code || "…"}`;
+  const rule = [what, ...conditions].join(", ");
   const off = draft.isActive ? "" : " Currently switched off.";
-  return `${how}: ${[what, ...conditions].join(", ")}.${off}`;
+  if (!draft.automatic && !draft.code) return `${rule}, with a code.${off}`;
+  const how = draft.automatic ? "Applies by itself" : `With code ${draft.code}`;
+  return `${how}: ${rule.charAt(0).toLowerCase()}${rule.slice(1)}.${off}`;
 }
 
 /** A short random code without characters that are easy to misread. */

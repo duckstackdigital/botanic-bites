@@ -38,7 +38,7 @@ const productSchema = z
   .object({
     title: z.string().trim().min(1, "Give the product a name").max(200),
     descriptionHtml: z.string().max(100_000),
-    status: z.enum(["draft", "active", "archived"]),
+    status: z.enum(["draft", "active", "unlisted", "archived"]),
     productType: z.string().trim().max(80),
     tags: z.array(z.string().trim().min(1).max(60)).max(50),
     collectionIds: z.array(z.uuid()),
@@ -116,10 +116,10 @@ export async function saveProduct(db: Db, id: string | null, input: unknown): Pr
   const product = parsed.data;
 
   const handle = slugify(product.handle || product.title);
-  if (!handle) return failed("handle", "Use letters or numbers in the URL handle");
+  if (!handle) return failed("handle", "Use letters or numbers in the web address");
 
   const clash = must(await db.from("products").select("id").eq("handle", handle)).find((row) => row.id !== id);
-  if (clash) return failed("handle", "Another product already uses this handle");
+  if (clash) return failed("handle", "Another product already uses this web address");
 
   const skus = product.variants.map((variant) => variant.sku).filter(Boolean);
   if (skus.length) {
@@ -160,7 +160,7 @@ export async function saveProduct(db: Db, id: string | null, input: unknown): Pr
   const written = id
     ? await db.from("products").update(row).eq("id", id).select("id").maybeSingle()
     : await db.from("products").insert(row).select("id").single();
-  if (written.error?.code === "23505") return failed("handle", "Another product already uses this handle");
+  if (written.error?.code === "23505") return failed("handle", "Another product already uses this web address");
   if (!written.data) return failed("form", written.error?.message ?? "This product no longer exists");
   const productId = written.data.id;
 

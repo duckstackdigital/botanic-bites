@@ -10,9 +10,16 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { useFormErrors } from "~/hooks/use-form-errors";
 import { issueMessage, type PlaceOrderResult, type Quote } from "~/lib/cart";
 import { getQuote, readCartId } from "~/lib/cart.server";
-import { addressSchema, contactSchema, deliveryCheckoutSchema, pickupCheckoutSchema } from "~/lib/checkout";
+import {
+  addressSchema,
+  contactSchema,
+  type DeliveryAddress,
+  deliveryCheckoutSchema,
+  pickupCheckoutSchema,
+} from "~/lib/checkout";
 import { PROVINCES } from "~/lib/constants";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { flushOutbox } from "~/lib/email/outbox.server";
@@ -35,7 +42,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       .select("id, name, description, kind, provinces")
       .eq("is_active", true)
       .order("position"),
-    db.from("carts").select("email, first_name, accepts_marketing").eq("id", cartId).maybeSingle(),
+    db.from("carts").select("email, first_name, accepts_marketing, pending_order_id").eq("id", cartId).maybeSingle(),
     user
       ? visitorDb
           .from("customers")
@@ -50,19 +57,34 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const first = quotes[0];
   if (!first || first.lines.length === 0 || first.issues.length > 0) throw redirect("/cart");
 
+  // Someone back from an unfinished payment should not have to type everything again.
+  const pendingId = cart.data?.pending_order_id;
+  const { data: attempt } = pendingId
+    ? await db
+        .from("orders")
+        .select("first_name, last_name, phone, shipping_address, shipping_method_id, customer_note")
+        .eq("id", pendingId)
+        .eq("payment_status", "pending")
+        .maybeSingle()
+    : { data: null };
+
   const profile = customer?.data;
-  const address = profile?.addresses.find((item) => item.is_default) ?? profile?.addresses[0] ?? null;
+  const saved = profile?.addresses.find((item) => item.is_default) ?? profile?.addresses[0];
+  const typed = attempt?.shipping_address as Partial<DeliveryAddress> | null | undefined;
   return {
     signedIn: Boolean(user),
     options: methods.map((method, index) => ({ ...method, quote: quotes[index] as Quote })),
     contact: {
       email: profile?.email ?? user?.email ?? cart.data?.email ?? "",
-      first_name: profile?.first_name || cart.data?.first_name || "",
-      last_name: profile?.last_name ?? "",
-      phone: profile?.phone ?? "",
+      // The parcel goes to the person at the saved address, who may not be the account holder.
+      first_name: attempt?.first_name || saved?.first_name || profile?.first_name || cart.data?.first_name || "",
+      last_name: attempt?.last_name || saved?.last_name || profile?.last_name || "",
+      phone: attempt?.phone || saved?.phone || profile?.phone || "",
       accepts_marketing: cart.data?.accepts_marketing ?? false,
     },
-    address,
+    address: typed?.line1 ? typed : (saved ?? null),
+    methodId: attempt?.shipping_method_id ?? null,
+    note: attempt?.customer_note ?? "",
   };
 }
 
@@ -135,7 +157,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 async function saveFirstAddress(
   context: Route.ActionArgs["context"],
   contact: { first_name: string; last_name: string; phone: string },
-  address: { line1: string; line2: string; suburb: string; city: string; province: string; postal_code: string },
+  address: DeliveryAddress,
 ): Promise<void> {
   const { db, user } = context.get(sessionContext);
   if (!user) return;
@@ -156,12 +178,12 @@ async function saveFirstAddress(
 }
 
 export default function Checkout({ loaderData, actionData }: Route.ComponentProps) {
-  const { options, contact, address, signedIn } = loaderData;
-  const errors = actionData?.errors ?? {};
+  const { options, contact, address, signedIn, note } = loaderData;
+  const { errors, onChange } = useFormErrors(actionData?.errors);
   const formRef = useRef<HTMLFormElement>(null);
   const contactFetcher = useFetcher();
   const [province, setProvince] = useState(address?.province ?? "");
-  const [methodId, setMethodId] = useState(options[0]?.id ?? "");
+  const [methodId, setMethodId] = useState(loaderData.methodId ?? options[0]?.id ?? "");
   const [marketing, setMarketing] = useState(contact.accepts_marketing);
 
   const isAvailable = (option: (typeof options)[number]) =>
@@ -185,7 +207,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
   return (
     <div className="container-page lg:grid lg:grid-cols-[1fr_24rem] lg:gap-16 lg:pt-10">
       <MobileSummary quote={quote} />
-      <Form ref={formRef} method="post" noValidate className="grid gap-10 pt-6 lg:pt-0">
+      <Form ref={formRef} method="post" noValidate onChange={onChange} className="grid gap-10 pt-6 lg:pt-0">
         <h1 className="sr-only">Checkout</h1>
         {actionData?.message && (
           <Alert variant="destructive" role="alert">
@@ -202,9 +224,12 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
           title="Contact"
           aside={
             !signedIn && (
-              <Link to="/login?next=/checkout" className="text-brand underline underline-offset-4">
-                Sign in
-              </Link>
+              <p className="text-sm">
+                Have an account?{" "}
+                <Link to="/login?next=/checkout" className="text-brand underline underline-offset-4">
+                  Sign in
+                </Link>
+              </p>
             )
           }
         >
@@ -304,87 +329,91 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
                 : "The courier calls this number on the day"
             }
           />
-          {selected.kind === "delivery" && (
-            <>
+          {/* Hidden rather than removed, so trying pickup does not wipe a typed address. Disabled fields are not sent. */}
+          <fieldset
+            hidden={selected.kind !== "delivery"}
+            disabled={selected.kind !== "delivery"}
+            className="grid min-w-0 gap-4"
+          >
+            <FormField
+              label="Street address"
+              name="line1"
+              autoComplete="address-line1"
+              required
+              defaultValue={address?.line1}
+              error={errors.line1}
+            />
+            <FormField
+              label="Complex, unit or building"
+              name="line2"
+              autoComplete="address-line2"
+              defaultValue={address?.line2}
+              error={errors.line2}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
-                label="Street address"
-                name="line1"
-                autoComplete="address-line1"
+                label="Suburb"
+                name="suburb"
+                autoComplete="address-level3"
                 required
-                defaultValue={address?.line1}
-                error={errors.line1}
+                defaultValue={address?.suburb}
+                error={errors.suburb}
               />
               <FormField
-                label="Complex, unit or building"
-                name="line2"
-                autoComplete="address-line2"
-                defaultValue={address?.line2}
-                error={errors.line2}
+                label="Town or city"
+                name="city"
+                autoComplete="address-level2"
+                required
+                defaultValue={address?.city}
+                error={errors.city}
               />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  label="Suburb"
-                  name="suburb"
-                  autoComplete="address-level3"
+            </div>
+            <div className="grid grid-cols-[1fr_7rem] gap-4">
+              <div className="grid content-start gap-1.5 *:data-[slot=native-select-wrapper]:w-full">
+                <Label htmlFor="province">Province</Label>
+                <NativeSelect
+                  id="province"
+                  name="province"
+                  autoComplete="address-level1"
                   required
-                  defaultValue={address?.suburb}
-                  error={errors.suburb}
-                />
-                <FormField
-                  label="Town or city"
-                  name="city"
-                  autoComplete="address-level2"
-                  required
-                  defaultValue={address?.city}
-                  error={errors.city}
-                />
+                  value={province}
+                  onChange={(event) => setProvince(event.target.value)}
+                  aria-invalid={Boolean(errors.province)}
+                  aria-describedby={errors.province ? "province-error" : undefined}
+                  className="w-full"
+                >
+                  <NativeSelectOption value="">Choose</NativeSelectOption>
+                  {PROVINCES.map((name) => (
+                    <NativeSelectOption key={name} value={name}>
+                      {name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                {errors.province && (
+                  <p id="province-error" role="alert" className="text-destructive text-sm">
+                    {errors.province}
+                  </p>
+                )}
               </div>
-              <div className="grid grid-cols-[1fr_7rem] gap-4">
-                <div className="grid content-start gap-1.5">
-                  <Label htmlFor="province">Province</Label>
-                  <NativeSelect
-                    id="province"
-                    name="province"
-                    autoComplete="address-level1"
-                    required
-                    value={province}
-                    onChange={(event) => setProvince(event.target.value)}
-                    aria-invalid={Boolean(errors.province)}
-                    aria-describedby={errors.province ? "province-error" : undefined}
-                    className="w-full"
-                  >
-                    <NativeSelectOption value="">Choose</NativeSelectOption>
-                    {PROVINCES.map((name) => (
-                      <NativeSelectOption key={name} value={name}>
-                        {name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  {errors.province && (
-                    <p id="province-error" role="alert" className="text-destructive text-sm">
-                      {errors.province}
-                    </p>
-                  )}
-                </div>
-                <FormField
-                  label="Postal code"
-                  name="postal_code"
-                  autoComplete="postal-code"
-                  inputMode="numeric"
-                  maxLength={4}
-                  required
-                  defaultValue={address?.postal_code}
-                  error={errors.postal_code}
-                />
-              </div>
-            </>
-          )}
+              <FormField
+                label="Postal code"
+                name="postal_code"
+                autoComplete="postal-code"
+                inputMode="numeric"
+                maxLength={4}
+                required
+                defaultValue={address?.postal_code}
+                error={errors.postal_code}
+              />
+            </div>
+          </fieldset>
           <FormField
             label="Note for us"
             name="customer_note"
             multiline
             rows={2}
             maxLength={500}
+            defaultValue={note}
             error={errors.customer_note}
             hint="Gate codes, gift messages, plant questions"
           />
@@ -392,6 +421,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
 
         <div className="grid gap-4 lg:hidden">
           <QuoteTotals quote={quote} />
+          <CartLink quote={quote} />
         </div>
         <div>
           <input type="hidden" name="expected_total_cents" value={quote.total_cents} />
@@ -410,15 +440,21 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
         <div className="bg-card sticky top-8 grid gap-6 rounded-lg border p-6">
           <div className="flex items-baseline justify-between">
             <h2 className="text-lg font-medium">Your order</h2>
-            <Link to="/cart" className="text-brand text-sm underline underline-offset-4">
-              Edit cart
-            </Link>
           </div>
           <QuoteLines lines={summaryLines(quote)} />
           <QuoteTotals quote={quote} />
+          <CartLink quote={quote} />
         </div>
       </aside>
     </div>
+  );
+}
+
+function CartLink({ quote }: { quote: Quote }) {
+  return (
+    <Link to="/cart" className="text-brand py-1 text-sm underline underline-offset-4">
+      {quote.discount?.code ? "Edit cart" : "Edit cart or add a discount code"}
+    </Link>
   );
 }
 

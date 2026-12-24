@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { data, Link, useFetcher, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useActionToast } from "~/components/admin/action-toast";
+import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
 import { ProductList, type ProductRow } from "~/components/admin/product-list";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { pluralise } from "~/lib/format";
 import { must } from "~/lib/supabase.server";
@@ -18,6 +19,7 @@ const PAGE_SIZE = 25;
 const TABS = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
+  { value: "unlisted", label: "Unlisted" },
   { value: "draft", label: "Draft" },
   { value: "archived", label: "Archived" },
   { value: "sold-out", label: "Sold out" },
@@ -79,17 +81,20 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   };
 }
 
-const bulkSchema = z.object({ intent: z.enum(["active", "draft", "archived"]), ids: z.array(z.uuid()).min(1) });
+const bulkSchema = z.object({
+  intent: z.enum(["active", "unlisted", "draft", "archived"]),
+  ids: z.array(z.uuid()).min(1),
+});
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { db } = context.get(sessionContext);
   const form = await request.formData();
   const parsed = bulkSchema.safeParse({ intent: form.get("intent"), ids: form.getAll("ids") });
-  if (!parsed.success) return data({ message: null, error: "Select at least one product." }, { status: 400 });
+  if (!parsed.success) return data({ message: undefined, error: "Select at least one product." }, { status: 400 });
   const { intent, ids } = parsed.data;
   const changed = must(await db.from("products").update({ status: intent }).in("id", ids).select("id")).length;
-  const verb = { active: "published", draft: "moved to draft", archived: "archived" }[intent];
-  return data({ message: `${pluralise(changed, "product")} ${verb}`, error: null });
+  const verb = { active: "published", unlisted: "unlisted", draft: "moved to draft", archived: "archived" }[intent];
+  return data({ message: `${pluralise(changed, "product")} ${verb}`, error: undefined });
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
@@ -99,13 +104,9 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   const [params, setParams] = useSearchParams();
   const deleted = params.has("deleted");
 
+  useActionToast(fetcher.data);
   useEffect(() => {
-    if (!fetcher.data) return;
-    if (fetcher.data.error) toast.error(fetcher.data.error);
-    else {
-      toast.success(fetcher.data.message);
-      setSelected([]);
-    }
+    if (fetcher.data?.message) setSelected([]);
   }, [fetcher.data]);
   useEffect(() => {
     if (!deleted) return;
@@ -127,20 +128,15 @@ export default function Page({ loaderData }: Route.ComponentProps) {
       <PageHeader title="Products" actions={addButton} />
       <ListToolbar placeholder="Search products or SKUs" tabs={tabs} />
       {rows.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Sprout />
-            </EmptyMedia>
-            <EmptyTitle>{filtered ? "No products match" : "No products yet"}</EmptyTitle>
-            <EmptyDescription>
-              {filtered
-                ? "Try another search or tab."
-                : "Add your first plant. A photo, name, price and stock are enough."}
-            </EmptyDescription>
-          </EmptyHeader>
-          {!filtered && <EmptyContent>{addButton}</EmptyContent>}
-        </Empty>
+        <EmptyList
+          icon={Sprout}
+          title={filtered ? "No products match" : "No products yet"}
+          text={
+            filtered ? "Try another search or tab." : "Add your first plant. A photo, name, price and stock are enough."
+          }
+        >
+          {!filtered && addButton}
+        </EmptyList>
       ) : (
         <ProductList
           rows={rows}
