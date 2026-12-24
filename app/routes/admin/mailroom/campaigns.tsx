@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { DataList } from "~/components/admin/data-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { EmptyList, MailStatus } from "~/components/admin/mailroom-parts";
@@ -47,7 +47,15 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   ]);
   const rows = must(result);
   const stats = rows.length
-    ? must(await db.from("campaign_stats").select("*").in("campaign_id", rows.map((row) => row.id)))
+    ? must(
+        await db
+          .from("campaign_stats")
+          .select("*")
+          .in(
+            "campaign_id",
+            rows.map((row) => row.id),
+          ),
+      )
     : [];
   const byId = new Map(stats.map((stat) => [stat.campaign_id, stat]));
 
@@ -83,7 +91,6 @@ export async function loader({ url, context }: Route.LoaderArgs) {
 
 export default function Campaigns({ loaderData }: Route.ComponentProps) {
   const { rows, tabs, tab, page, total, search } = loaderData;
-  const [params] = useSearchParams();
   const newButton = (
     <Button asChild className="h-11 md:h-9">
       <Link to="/admin/mailroom/campaigns/new">
@@ -97,7 +104,6 @@ export default function Campaigns({ loaderData }: Route.ComponentProps) {
       <PageHeader title="Campaigns" description="Emails you send to your subscribers." actions={newButton} />
       <ListToolbar placeholder="Search campaigns" tabs={tabs} />
       <DataList
-        key={params.toString()}
         rows={rows}
         rowKey={(row) => row.id}
         href={(row) => `/admin/mailroom/campaigns/${row.id}`}

@@ -1,6 +1,6 @@
 import { formatMoney } from "../format";
 import type { EmailModel, EmailStore, LineItem, ProductTile, Section } from "./model";
-import { cleanName, fillVariables, type Variables } from "./text";
+import { asTyped, cleanName, fillVariables, type Variables } from "./text";
 
 export const AUTOMATION_KEYS = [
   "order_confirmation",
@@ -14,6 +14,7 @@ export const AUTOMATION_KEYS = [
   "abandoned_cart",
   "care_follow_up",
   "staff_new_order",
+  "staff_new_message",
   "staff_low_stock",
 ] as const;
 
@@ -68,6 +69,7 @@ export type TemplateData = {
   product?: ProductData;
   cart?: { id: string; items: LineItem[]; subtotalCents: number };
   careGuides?: { title: string; url: string }[];
+  message?: { name: string; email: string; phone: string; text: string };
 };
 
 type Input = {
@@ -220,12 +222,27 @@ function content(
         {
           type: "details",
           title: "Customer",
-          lines: [order.customerName, order.customerEmail, order.note ? `Note: ${order.note}` : ""].filter(Boolean),
+          lines: [order.customerName, order.customerEmail, order.note ? `Note: ${order.note}` : ""]
+            .filter(Boolean)
+            .map(asTyped),
         },
         ...orderSummary(order),
         destination(order, store),
         { type: "button", label: "Open the order", href: `${siteUrl}/admin/orders/${order.id}` },
       ];
+    case "staff_new_message": {
+      const { message } = data;
+      if (!message) return [];
+      return [
+        {
+          type: "details",
+          title: "From",
+          lines: [message.name, message.email, message.phone].filter(Boolean).map(asTyped),
+        },
+        { type: "details", title: "Message", lines: asTyped(message.text).split("\n") },
+        { type: "button", label: "Open messages", href: `${siteUrl}/admin/messages` },
+      ];
+    }
     case "staff_low_stock":
       if (!product) return [];
       return [
@@ -257,5 +274,5 @@ function destination(order: OrderData, store: EmailStore): Section {
         title: "Collect from",
         lines: [store.pickupName, store.pickupAddress, store.pickupHours].filter(Boolean),
       }
-    : { type: "details", title: order.shippingName || "Delivery to", lines: order.address };
+    : { type: "details", title: order.shippingName || "Delivery to", lines: order.address.map(asTyped) };
 }

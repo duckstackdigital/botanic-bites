@@ -5,6 +5,9 @@ import { createHash, timingSafeEqual } from "node:crypto";
 type PayfastConfig = { host: string; merchantId: string; merchantKey: string; passphrase: string };
 
 export function payfastConfig(env: Env): PayfastConfig {
+  if (env.PAYFAST_MODE === "live" && !env.PAYFAST_PASSPHRASE) {
+    throw new Error("PAYFAST_PASSPHRASE is required for live payments");
+  }
   return {
     host: env.PAYFAST_MODE === "live" ? "www.payfast.co.za" : "sandbox.payfast.co.za",
     merchantId: env.PAYFAST_MERCHANT_ID,
@@ -59,11 +62,11 @@ export function buildPaymentForm(
   )
     .map(([name, value]): [string, string] => [name, value.trim()])
     .filter(([, value]) => value !== "");
+  const action = `https://${config.host}/eng/process`;
+  // Payfast's shared sandbox account rejects every signature, so testing without your own sandbox account goes unsigned.
+  if (!config.passphrase) return { action, fields };
   const paramString = fields.map(([name, value]) => `${name}=${phpUrlEncode(value)}`).join("&");
-  return {
-    action: `https://${config.host}/eng/process`,
-    fields: [...fields, ["signature", sign(paramString, config.passphrase)]],
-  };
+  return { action, fields: [...fields, ["signature", sign(paramString, config.passphrase)]] };
 }
 
 export type PaymentNotification = {

@@ -39,7 +39,9 @@ export async function loadProductTiles(env: Env, db: Db, ids: string[]): Promise
   const products = must(
     await db
       .from("products")
-      .select("id, handle, title, product_variants(price_cents, compare_at_price_cents), product_images(path, position)")
+      .select(
+        "id, handle, title, product_variants(price_cents, compare_at_price_cents), product_images(path, position)",
+      )
       .in("id", ids)
       .eq("status", "active")
       .lte("published_at", new Date().toISOString()),

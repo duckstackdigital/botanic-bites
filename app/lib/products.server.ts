@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { UNLIMITED_STOCK } from "./constants";
-import type { FieldErrors } from "./forms.server";
 import { parseMoney, slugify } from "./format";
+import type { FieldErrors } from "./forms.server";
 import { cleanHtml } from "./sanitize";
 import { type Db, must } from "./supabase.server";
 
@@ -48,7 +48,10 @@ const productSchema = z
     seoDescription: z.string().trim().max(400),
     handle: z.string().trim().max(200),
     optionNames: z.array(z.string().trim().min(1, "Name each option, such as Size")).max(3),
-    variants: z.array(variantSchema).min(1, "Add at least one value to each option").max(100, "That is over 100 variants"),
+    variants: z
+      .array(variantSchema)
+      .min(1, "Add at least one value to each option")
+      .max(100, "That is over 100 variants"),
     images: z
       .array(
         z.object({
@@ -99,7 +102,9 @@ export function readJson(value: FormDataEntryValue | null): unknown {
 /** First free handle: "venus-flytrap", then "venus-flytrap-2" and so on. */
 export async function freeHandle(db: Db, table: "products" | "collections", base: string): Promise<string> {
   const stem = slugify(base) || "item";
-  const taken = new Set(must(await db.from(table).select("handle").like("handle", `${stem}%`)).map((row) => row.handle));
+  const taken = new Set(
+    must(await db.from(table).select("handle").like("handle", `${stem}%`)).map((row) => row.handle),
+  );
   let handle = stem;
   for (let n = 2; taken.has(handle); n++) handle = `${stem}-${n}`;
   return handle;

@@ -1,4 +1,5 @@
 import type { Blocker } from "react-router";
+import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,7 +10,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 
 /** The one save area of an editor, kept within thumb reach, plus the leave-without-saving question. */
 export function SaveBar({ dirty, blocker, children }: { dirty: boolean; blocker: Blocker; children: React.ReactNode }) {

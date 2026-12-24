@@ -52,8 +52,7 @@ function toSection(block: Block, options: Options, fill: (text: string) => strin
 export const NAME_MARKER = "%%FIRST_NAME%%";
 export const TOKEN_MARKER = "%%TOKEN%%";
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /** Fills the markers in an email that was rendered once for everyone. */
 export function personalise(content: string, values: { firstName: string; token: string }, isHtml: boolean): string {

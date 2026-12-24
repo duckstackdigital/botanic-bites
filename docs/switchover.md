@@ -49,16 +49,16 @@ The sender address is `EMAIL_FROM` in `cloudflare.config.ts`.
 2. Sign in: `npx cf auth login`
 3. Copy `.dev.vars.example` to `.env.production` and fill in the live values:
 
-   | Name                       | Where to find it                             |
-   | -------------------------- | -------------------------------------------- |
-   | `SUPABASE_URL`             | Supabase > Project Settings > API Keys       |
-   | `SUPABASE_PUBLISHABLE_KEY` | the same page                                |
-   | `SUPABASE_SECRET_KEY`      | the same page                                |
-   | `PAYFAST_MERCHANT_ID`      | Payfast (sandbox values while testing)       |
-   | `PAYFAST_MERCHANT_KEY`     | Payfast                                      |
-   | `PAYFAST_PASSPHRASE`       | Payfast                                      |
-   | `RESEND_API_KEY`           | Resend                                       |
-   | `RESEND_WEBHOOK_SECRET`    | Resend, on the webhook                       |
+   | Name                       | Where to find it                       |
+   | -------------------------- | -------------------------------------- |
+   | `SUPABASE_URL`             | Supabase > Project Settings > API Keys |
+   | `SUPABASE_PUBLISHABLE_KEY` | the same page                          |
+   | `SUPABASE_SECRET_KEY`      | the same page                          |
+   | `PAYFAST_MERCHANT_ID`      | Payfast (sandbox values while testing) |
+   | `PAYFAST_MERCHANT_KEY`     | Payfast                                |
+   | `PAYFAST_PASSPHRASE`       | Payfast                                |
+   | `RESEND_API_KEY`           | Resend                                 |
+   | `RESEND_WEBHOOK_SECRET`    | Resend, on the webhook                 |
 
    This file holds secrets. It is ignored by git; never email or share it.
 

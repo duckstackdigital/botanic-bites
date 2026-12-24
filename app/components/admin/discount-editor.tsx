@@ -1,0 +1,203 @@
+import { Copy, Shuffle, Trash2 } from "lucide-react";
+import type { useFetcher } from "react-router";
+import { FormField } from "~/components/form-field";
+import { Button } from "~/components/ui/button";
+import { Spinner } from "~/components/ui/spinner";
+import { pluralise } from "~/lib/format";
+import { type DiscountDraft, randomCode, summarise } from "./discount-rules";
+import { PageHeader } from "./page-header";
+import { ConfirmAction } from "./product-confirm";
+import { useDraft, useUnsavedGuard } from "./product-draft";
+import { CheckboxField, Section, SelectField, SwitchField } from "./product-fields";
+import { type PickerItem, ProductPicker } from "./product-picker";
+import { ErrorSummary, SaveBar } from "./product-save-bar";
+
+type Props = {
+  id: string | null;
+  draft: DiscountDraft;
+  uses: number;
+  collections: PickerItem[];
+  products: PickerItem[];
+  fetcher: ReturnType<typeof useFetcher<{ errors?: Record<string, string> }>>;
+};
+
+export function DiscountEditor({ id, draft: initial, uses, collections, products, fetcher }: Props) {
+  const { draft, set, dirty } = useDraft(initial);
+  const busy = fetcher.state !== "idle";
+  const blocker = useUnsavedGuard(dirty, busy);
+  const errors = fetcher.data?.errors;
+  const save = () => fetcher.submit({ discount: JSON.stringify(draft) }, { method: "post" });
+
+  const titles = (items: PickerItem[], ids: string[]) =>
+    items.filter((item) => ids.includes(item.id)).map((item) => item.title);
+  const summary = summarise(draft, titles(collections, draft.collectionIds), titles(products, draft.productIds));
+
+  const field = (key: "title" | "value" | "minSubtotal" | "minQuantity" | "usageLimit" | "perCustomerLimit") => ({
+    name: key,
+    value: draft[key],
+    error: errors?.[key],
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => set(key, event.target.value),
+  });
+  const date = (key: "startsAt" | "endsAt") => ({
+    name: key,
+    type: "datetime-local",
+    value: draft[key],
+    error: errors?.[key],
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => set(key, event.target.value),
+  });
+
+  return (
+    <>
+      <PageHeader
+        title={id ? initial.code || initial.title : "Add discount"}
+        description={id ? `Used ${pluralise(uses, "time")}.` : undefined}
+        back={{ to: "/admin/discounts", label: "Discounts" }}
+      />
+      <ErrorSummary errors={errors} />
+      <p className="bg-accent text-accent-foreground my-4 rounded-lg p-4" role="status">
+        {summary}
+      </p>
+      <form
+        className="grid items-start gap-4 pb-4 lg:grid-cols-2"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <div className="grid min-w-0 gap-4">
+          <Section title="The discount">
+            <SelectField
+              label="How shoppers get it"
+              value={draft.automatic ? "automatic" : "code"}
+              onChange={(value) => set("automatic", value === "automatic")}
+            >
+              <option value="code">They type a code</option>
+              <option value="automatic">It applies by itself</option>
+            </SelectField>
+            {!draft.automatic && (
+              <div className="flex items-start gap-2">
+                <FormField
+                  className="flex-1"
+                  label="Code"
+                  name="code"
+                  required
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  maxLength={40}
+                  value={draft.code}
+                  error={errors?.code}
+                  onChange={(event) => set("code", event.target.value.toUpperCase().replace(/\s/g, ""))}
+                />
+                <Button type="button" variant="outline" className="mt-5" onClick={() => set("code", randomCode())}>
+                  <Shuffle aria-hidden />
+                  Generate code
+                </Button>
+              </div>
+            )}
+            <FormField label="Title" required hint="Shown in the cart and on the order." {...field("title")} />
+            <SelectField label="Type" value={draft.kind} onChange={(v) => set("kind", v as DiscountDraft["kind"])}>
+              <option value="percentage">Percentage off</option>
+              <option value="fixed">Amount off</option>
+              <option value="free_shipping">Free delivery</option>
+            </SelectField>
+            {draft.kind !== "free_shipping" && (
+              <FormField
+                label={draft.kind === "percentage" ? "Percentage" : "Amount (R)"}
+                inputMode={draft.kind === "percentage" ? "numeric" : "decimal"}
+                required
+                {...field("value")}
+              />
+            )}
+            <SwitchField label="Active" checked={draft.isActive} onChange={(v) => set("isActive", v)} />
+          </Section>
+
+          <Section title="What it applies to">
+            <SelectField
+              label="Applies to"
+              value={draft.appliesTo}
+              onChange={(v) => set("appliesTo", v as DiscountDraft["appliesTo"])}
+            >
+              <option value="all">Everything</option>
+              <option value="collections">Chosen collections</option>
+              <option value="products">Chosen products</option>
+            </SelectField>
+            {draft.appliesTo === "collections" && (
+              <ProductPicker
+                noun="collection"
+                items={collections}
+                value={draft.collectionIds}
+                onChange={(v) => set("collectionIds", v)}
+              />
+            )}
+            {draft.appliesTo === "products" && (
+              <ProductPicker items={products} value={draft.productIds} onChange={(v) => set("productIds", v)} />
+            )}
+            {errors?.appliesTo && (
+              <p role="alert" className="text-destructive text-sm">
+                {errors.appliesTo}
+              </p>
+            )}
+            <CheckboxField
+              label="Leave out items already on sale"
+              checked={draft.excludesSale}
+              onChange={(v) => set("excludesSale", v)}
+            />
+          </Section>
+        </div>
+
+        <div className="grid min-w-0 gap-4">
+          <Section title="Conditions">
+            <FormField label="Minimum spend (R)" inputMode="decimal" {...field("minSubtotal")} />
+            <FormField label="Minimum number of items" inputMode="numeric" {...field("minQuantity")} />
+            <FormField label="Total uses allowed" inputMode="numeric" {...field("usageLimit")} />
+            <FormField label="Uses per customer" inputMode="numeric" {...field("perCustomerLimit")} />
+            <CheckboxField
+              label="First order only"
+              checked={draft.firstOrderOnly}
+              onChange={(v) => set("firstOrderOnly", v)}
+            />
+          </Section>
+
+          <Section title="Dates">
+            <FormField label="Starts" hint="South African time." {...date("startsAt")} />
+            <FormField label="Ends" {...date("endsAt")} />
+          </Section>
+
+          {id && (
+            <Section title="More actions">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || dirty}
+                onClick={() => fetcher.submit({ intent: "duplicate" }, { method: "post" })}
+              >
+                <Copy aria-hidden />
+                Duplicate discount
+              </Button>
+              <ConfirmAction
+                trigger={
+                  <Button type="button" variant="ghost" className="text-destructive" disabled={busy}>
+                    <Trash2 aria-hidden />
+                    Delete discount
+                  </Button>
+                }
+                title="Delete this discount?"
+                description="The code stops working and its usage record is removed. Past orders keep what they paid. To pause it instead, switch off Active."
+                action="Delete discount"
+                onConfirm={() => fetcher.submit({ intent: "delete" }, { method: "post" })}
+              />
+            </Section>
+          )}
+        </div>
+        <button type="submit" hidden aria-hidden />
+      </form>
+      <SaveBar dirty={dirty} blocker={blocker}>
+        {busy && <Spinner />}
+        <Button type="button" disabled={busy || (Boolean(id) && !dirty)} onClick={save}>
+          Save discount
+        </Button>
+      </SaveBar>
+    </>
+  );
+}

@@ -32,6 +32,11 @@ export function cleanName(name: string | null | undefined): string {
     .slice(0, 40);
 }
 
+/** Shows text typed by the public as typed: "[label](url)" would otherwise become a disguised link. */
+export function asTyped(text: string): string {
+  return text.replaceAll("](", "] (");
+}
+
 /** Turns what someone typed into a safe absolute link, or null when it can't be one. */
 export function resolveUrl(value: string, siteUrl: string): string | null {
   const url = value.trim();
@@ -43,9 +48,7 @@ export function resolveUrl(value: string, siteUrl: string): string | null {
 }
 
 export type Inline =
-  | { type: "text"; text: string }
-  | { type: "bold"; children: Inline[] }
-  | { type: "link"; href: string; text: string };
+  { type: "text"; text: string } | { type: "bold"; children: Inline[] } | { type: "link"; href: string; text: string };
 
 const MARKUP = /\*\*([^\n]+?)\*\*|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 

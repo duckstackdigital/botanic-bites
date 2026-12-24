@@ -3,7 +3,14 @@ import { useState } from "react";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "~/components/ui/command";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "~/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "~/components/ui/dialog";
 import { cn } from "~/lib/utils";
 
 export type PickerItem = { id: string; title: string; image?: string | null; note?: string };
@@ -95,7 +102,12 @@ export function ProductPicker({ items, value, onChange, noun = "product", reorde
             <CommandList className="max-h-[50svh]">
               <CommandEmpty>Nothing matches that search.</CommandEmpty>
               {items.map((item) => (
-                <CommandItem key={item.id} value={`${item.title} ${item.id}`} onSelect={() => toggle(item.id)} className="min-h-11">
+                <CommandItem
+                  key={item.id}
+                  value={`${item.title} ${item.id}`}
+                  onSelect={() => toggle(item.id)}
+                  className="min-h-11"
+                >
                   <Check className={cn(!value.includes(item.id) && "invisible")} aria-hidden />
                   <span className="flex-1">{item.title}</span>
                   {item.note && <span className="text-muted-foreground text-xs">{item.note}</span>}

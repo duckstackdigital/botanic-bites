@@ -32,7 +32,12 @@ export function ChipInput({ label, values, onChange, placeholder }: Props) {
         <ul className="flex flex-wrap gap-2">
           {values.map((value) => (
             <li key={value}>
-              <Button type="button" variant="secondary" size="sm" onClick={() => onChange(values.filter((v) => v !== value))}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => onChange(values.filter((v) => v !== value))}
+              >
                 {value}
                 <X aria-hidden />
                 <span className="sr-only">Remove</span>

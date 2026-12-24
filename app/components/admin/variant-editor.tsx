@@ -30,8 +30,14 @@ export const emptyVariant = (): VariantDraft => ({
 });
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, i) => value === b[i]);
-/** True when one list of option values is the other with options added to or taken off the end. */
-const overlaps = (a: string[], b: string[]) => a.slice(0, b.length).every((value, i) => value === b[i]);
+/** True when one list of option values is the other with whole options added or taken away. */
+const overlaps = (a: string[], b: string[]) => {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length === long.length) return false;
+  let found = 0;
+  for (const value of long) if (value === short[found]) found++;
+  return found === short.length;
+};
 
 /**
  * Rebuilds the variant grid from the options. Existing variants are matched by
@@ -78,7 +84,12 @@ export function VariantEditor({ options, variants, saved, errors, onChange }: Pr
       {!hasOptions && variants[0] && (
         <>
           <VariantFields variant={variants[0]} index={0} errors={errors} extras={showExtras} patch={patch} />
-          <Button type="button" variant="link" className="justify-self-start px-0" onClick={() => setShowExtras(!showExtras)}>
+          <Button
+            type="button"
+            variant="link"
+            className="justify-self-start px-0"
+            onClick={() => setShowExtras(!showExtras)}
+          >
             {showExtras ? "Hide SKU, weight and stock settings" : "SKU, weight and stock settings"}
           </Button>
         </>
@@ -137,8 +148,8 @@ export function VariantEditor({ options, variants, saved, errors, onChange }: Pr
       )}
       {removed.length > 0 && (
         <p role="status" className="text-warning text-sm">
-          Saving removes {removed.map((variant) => variant.optionValues.join(" / ") || "the single variant").join(", ")},
-          including stock and stock history.
+          Saving removes {removed.map((variant) => variant.optionValues.join(" / ") || "the single variant").join(", ")}
+          , including stock and stock history.
         </p>
       )}
 

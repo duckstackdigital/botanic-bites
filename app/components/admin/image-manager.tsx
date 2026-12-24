@@ -52,7 +52,10 @@ export function ImageManager({ images, onChange }: Props) {
     const image = images[index];
     onChange((current) => current.filter((item) => item !== image));
     toast("Photo removed", {
-      action: { label: "Undo", onClick: () => onChange((current) => current.toSpliced(index, 0, image)) },
+      action: {
+        label: "Undo",
+        onClick: () => onChange((current) => [...current.slice(0, index), image, ...current.slice(index)]),
+      },
     });
   };
 

@@ -77,10 +77,8 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
 
       <form
         className="mt-4 grid items-start gap-4 pb-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save(draft.status);
-        }}
+        // Saving is only ever a deliberate tap: the keyboard's enter key must not save a half-typed product.
+        onSubmit={(event) => event.preventDefault()}
         noValidate
       >
         <div className="grid min-w-0 gap-4">
@@ -137,7 +135,11 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
 
         <div className="grid min-w-0 gap-4">
           <Section title="Organisation">
-            <SelectField label="Status" value={draft.status} onChange={(v) => set("status", v as ProductDraft["status"])}>
+            <SelectField
+              label="Status"
+              value={draft.status}
+              onChange={(v) => set("status", v as ProductDraft["status"])}
+            >
               <option value="draft">Draft, hidden from the shop</option>
               <option value="active">Active, visible in the shop</option>
               <option value="archived">Archived</option>
@@ -257,8 +259,6 @@ export function ProductEditor({ id, draft: initial, fetcher, ...lookups }: Props
             </Section>
           )}
         </div>
-        {/* Lets the keyboard's enter key save from any single-line field. */}
-        <button type="submit" hidden aria-hidden />
       </form>
 
       <SaveBar dirty={dirty} blocker={blocker}>

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "botanic-bites",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd botanic-bites 2>/dev/null; export PATH=/opt/homebrew/bin:$PATH; exec npm run dev"],
+      "port": 5173
+    }
+  ]
+}

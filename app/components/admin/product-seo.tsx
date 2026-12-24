@@ -18,14 +18,19 @@ type Props = {
   onSeoDescription: (value: string) => void;
 };
 
-const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const plain = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 export function SeoFields(props: Props) {
   const { siteUrl } = useRootData();
   const description = props.seoDescription || plain(props.fallbackDescription ?? "");
   return (
     <Section title="Search engines and link">
-      <div className="rounded-lg border p-3" aria-label="How this looks in search results" role="group">
+      <div className="rounded-lg border p-3">
+        <p className="sr-only">How this looks in search results</p>
         <p className="text-muted-foreground truncate text-sm">
           {siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
           {props.prefix}

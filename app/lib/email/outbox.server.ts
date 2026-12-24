@@ -114,7 +114,7 @@ async function compose(job: Job, row: Row) {
   return {
     to: row.to_email as string,
     subject,
-    replyTo: store.supportEmail,
+    replyTo: data.message?.email ?? store.supportEmail,
     unsubscribeUrl,
     ...renderEmail(model, { siteUrl: env.SITE_URL, store, unsubscribeUrl }),
   };
@@ -160,6 +160,12 @@ async function loadData(job: Job, row: Row, payload: Record<string, unknown>): P
       if (found?.status !== "pending") throw new Skip("Nothing left to confirm");
       return { confirmToken: token };
     }
+    case "staff_new_message": {
+      const id = String(payload.message_id ?? "");
+      const found = must(await db.from("contact_messages").select("*").eq("id", id).limit(1))[0];
+      if (!found) throw new Skip("The message no longer exists");
+      return { message: { name: found.name, email: String(found.email), phone: found.phone, text: found.message } };
+    }
     case "back_in_stock":
       return { product: await loadVariant(job, String(payload.variant_id ?? ""), true) };
     case "staff_low_stock":
@@ -178,7 +184,9 @@ async function loadOrder({ env, db }: Job, orderId: string) {
   const name = `${order.first_name} ${order.last_name}`.trim();
   const items: LineItem[] = order.order_items.map((item) => ({
     title: item.title,
-    detail: [item.variant_title === "Default" ? "" : item.variant_title, `× ${item.quantity}`].filter(Boolean).join(" "),
+    detail: [item.variant_title === "Default" ? "" : item.variant_title, `× ${item.quantity}`]
+      .filter(Boolean)
+      .join(" "),
     price: formatMoney(item.unit_price_cents * item.quantity),
     imageUrl: item.image_path ? emailImageUrl(env, item.image_path, 160) : null,
   }));
@@ -259,7 +267,7 @@ async function loadCart({ env, db }: Job, row: Row, cartId: string): Promise<Tem
   const cart = must(await db.from("carts").select("id, first_name, updated_at").eq("id", cartId).limit(1))[0];
   if (!cart) throw new Skip("The cart no longer exists");
   // Either timestamp can be the later one, so anything bought since the earlier of them counts.
-  const since = cart.updated_at < row.created_at ? cart.updated_at : row.created_at;
+  const [since] = [cart.updated_at, row.created_at].sort();
   const bought = must(await db.from("orders").select("id").eq("email", row.to_email).gt("paid_at", since).limit(1));
   if (bought.length > 0) throw new Skip("They have ordered since");
   const quote = must(await db.rpc("quote_cart", { p_cart_id: cartId })) as unknown as Quote;

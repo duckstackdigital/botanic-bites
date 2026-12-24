@@ -8,14 +8,14 @@ Moving the live shop across? Follow [docs/switchover.md](docs/switchover.md).
 
 ## Stack
 
-| Part                              | Used for                                             |
-| --------------------------------- | ---------------------------------------------------- |
-| React Router 8 (server rendering) | Pages, forms and admin                               |
-| Cloudflare Workers                | Hosting and the every-minute job that sends email    |
-| Supabase                          | Database (Postgres), sign-in and image storage       |
-| shadcn/ui on Tailwind CSS 4       | Components and styling                               |
-| Payfast                           | Payments                                             |
-| Resend                            | Order and marketing email                            |
+| Part                              | Used for                                          |
+| --------------------------------- | ------------------------------------------------- |
+| React Router 8 (server rendering) | Pages, forms and admin                            |
+| Cloudflare Workers                | Hosting and the every-minute job that sends email |
+| Supabase                          | Database (Postgres), sign-in and image storage    |
+| shadcn/ui on Tailwind CSS 4       | Components and styling                            |
+| Payfast                           | Payments                                          |
+| Resend                            | Order and marketing email                         |
 
 ## Run it on your computer
 
@@ -45,24 +45,24 @@ admin and emails all read from it. Keep colours as 6-digit hex values, because e
 
 ## Commands
 
-| Command                               | Does                                                   |
-| ------------------------------------- | ------------------------------------------------------ |
-| `npm run dev`                         | Start the site locally                                 |
-| `npm run build`                       | Production build                                       |
-| `npm run preview`                     | Serve the production build locally                     |
-| `npm run deploy`                      | Deploy to Cloudflare with the values in `.env.production` |
-| `npm run typecheck`                   | Check types                                            |
-| `npm test`                            | Run the tests                                          |
-| `npm run db:test`                     | Run the database tests (needs `db:start`)              |
-| `npm run lint` / `npm run format`     | Check / fix code style                                 |
-| `npm run db:start` / `npm run db:stop` | Start / stop the local Supabase                       |
-| `npm run db:reset`                    | Rebuild the local database from the migrations         |
-| `npm run db:push`                     | Apply new migrations to the linked Supabase project    |
-| `npm run db:types`                    | Regenerate `app/lib/database.types.ts`                 |
-| `npm run admin:grant -- <email>`      | Give someone admin access (`--role owner` or `staff`)  |
-| `npm run import:products -- <file>`   | Import a Shopify product export                        |
-| `npm run import:customers -- <file>`  | Import a Shopify customer export                       |
-| `npm run import:content -- <shop url>` | Copy care guides and policies from a Shopify shop     |
+| Command                                | Does                                                      |
+| -------------------------------------- | --------------------------------------------------------- |
+| `npm run dev`                          | Start the site locally                                    |
+| `npm run build`                        | Production build                                          |
+| `npm run preview`                      | Serve the production build locally                        |
+| `npm run deploy`                       | Deploy to Cloudflare with the values in `.env.production` |
+| `npm run typecheck`                    | Check types                                               |
+| `npm test`                             | Run the tests                                             |
+| `npm run db:test`                      | Run the database tests (needs `db:start`)                 |
+| `npm run lint` / `npm run format`      | Check / fix code style                                    |
+| `npm run db:start` / `npm run db:stop` | Start / stop the local Supabase                           |
+| `npm run db:reset`                     | Rebuild the local database from the migrations            |
+| `npm run db:push`                      | Apply new migrations to the linked Supabase project       |
+| `npm run db:types`                     | Regenerate `app/lib/database.types.ts`                    |
+| `npm run admin:grant -- <email>`       | Give someone admin access (`--role owner` or `staff`)     |
+| `npm run import:products -- <file>`    | Import a Shopify product export                           |
+| `npm run import:customers -- <file>`   | Import a Shopify customer export                          |
+| `npm run import:content -- <shop url>` | Copy care guides and policies from a Shopify shop         |
 
 The import and admin scripts use `.dev.vars`. To run one against the live database, add
 `--env .env.production --yes`. All imports accept `--dry-run`.

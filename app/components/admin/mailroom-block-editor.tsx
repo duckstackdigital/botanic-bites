@@ -1,8 +1,8 @@
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { ImageUpload } from "~/components/admin/image-upload";
-import { type PickerItem, ProductPicker } from "~/components/admin/product-picker";
 import { Confirm } from "~/components/admin/mailroom-parts";
+import { type PickerItem, ProductPicker } from "~/components/admin/product-picker";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -74,7 +74,13 @@ export function BlockEditor({ blocks, onChange, products, codes }: Props) {
                   className="size-11 md:size-9"
                   aria-label={`Duplicate ${name}`}
                   disabled={blocks.length >= MAX_BLOCKS}
-                  onClick={() => onChange(blocks.toSpliced(index + 1, 0, { ...block, id: crypto.randomUUID() }))}
+                  onClick={() =>
+                    onChange([
+                      ...blocks.slice(0, index + 1),
+                      { ...block, id: crypto.randomUUID() },
+                      ...blocks.slice(index + 1),
+                    ])
+                  }
                 >
                   <Copy aria-hidden />
                 </Button>

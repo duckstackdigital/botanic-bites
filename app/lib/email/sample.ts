@@ -45,6 +45,12 @@ export function sampleData(key: AutomationKey, siteUrl: string): TemplateData {
       available: 2,
     },
     cart: { id: "00000000-0000-4000-8000-000000000006", items, subtotalCents: 39000 },
+    message: {
+      name: "Thandi Nkosi",
+      email: "thandi@example.com",
+      phone: "082 555 0101",
+      text: "Hi! Do you have any large Venus flytraps coming in soon?",
+    },
     careGuides: [{ title: "Venus flytrap care", url: `${siteUrl}/care-guides` }],
   };
 }

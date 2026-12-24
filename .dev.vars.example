@@ -6,10 +6,12 @@ SUPABASE_URL=http://127.0.0.1:55321
 SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_SECRET_KEY=
 
-# Payfast: Settings > Integration. These three are Payfast's public sandbox credentials.
+# Payfast: Settings > Integration. This is Payfast's shared sandbox account. Its passphrase no longer matches their
+# documentation, so it is blank here and payments go unsigned. Before going live, test with your own free sandbox
+# account and its passphrase (https://sandbox.payfast.co.za). Live payments always need a passphrase.
 PAYFAST_MERCHANT_ID=10000100
 PAYFAST_MERCHANT_KEY=46f0cd694581a
-PAYFAST_PASSPHRASE=jt7NOE43FZPn
+PAYFAST_PASSPHRASE=
 
 # Resend. While RESEND_API_KEY is "log", emails are printed to the console instead of sent.
 RESEND_API_KEY=log

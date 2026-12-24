@@ -91,7 +91,10 @@ function Toolbar({ editor }: { editor: Editor }) {
           onChange={(event) => {
             const value = event.target.value;
             if (value === "p") chain().setParagraph().run();
-            else chain().setHeading({ level: value === "2" ? 2 : 3 }).run();
+            else
+              chain()
+                .setHeading({ level: value === "2" ? 2 : 3 })
+                .run();
           }}
         >
           <NativeSelectOption value="p">Paragraph</NativeSelectOption>

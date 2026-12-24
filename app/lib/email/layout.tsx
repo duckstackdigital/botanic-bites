@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Body, Button, Column, Container, Head, Hr, Html, Img, Link, Preview, Row, Section, Text } from "react-email";
-import type { EmailModel, ProductTile, RenderContext, Section as ModelSection } from "./model";
+import type { EmailModel, Section as ModelSection, ProductTile, RenderContext } from "./model";
 import { type Inline, paragraphs, parseInline } from "./text";
 import { emailTheme } from "./theme";
 
@@ -14,7 +14,12 @@ const body: CSSProperties = {
   fontFamily: fonts.body,
 };
 const copy: CSSProperties = { fontSize: "16px", lineHeight: "25px", margin: "0 0 16px" };
-const small: CSSProperties = { fontSize: "13px", lineHeight: "20px", margin: "0 0 6px", color: colors["muted-foreground"] };
+const small: CSSProperties = {
+  fontSize: "13px",
+  lineHeight: "20px",
+  margin: "0 0 6px",
+  color: colors["muted-foreground"],
+};
 const link: CSSProperties = { color: colors.brand, textDecoration: "underline" };
 const image: CSSProperties = { display: "block", width: "100%", height: "auto", borderRadius: `${radius}px` };
 const rule: CSSProperties = { border: 0, borderTop: `1px solid ${colors.border}`, margin: "24px 0" };
@@ -109,7 +114,13 @@ function renderSection(section: ModelSection, siteUrl: string): ReactNode {
         <Text
           role="heading"
           aria-level={1}
-          style={{ fontFamily: fonts.heading, fontSize: "24px", lineHeight: "32px", fontWeight: 500, margin: "0 0 16px" }}
+          style={{
+            fontFamily: fonts.heading,
+            fontSize: "24px",
+            lineHeight: "32px",
+            fontWeight: 500,
+            margin: "0 0 16px",
+          }}
         >
           {section.text}
         </Text>
@@ -155,13 +166,25 @@ function renderSection(section: ModelSection, siteUrl: string): ReactNode {
       );
     case "products":
       return <ProductGrid products={section.products} />;
-    case "items":
+    case "items": {
+      // Without any photos there is no point holding a column open for them.
+      const photos = section.items.some((item) => item.imageUrl);
       return section.items.map((item, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: order lines never reorder
         <Row key={index} style={{ marginBottom: "12px" }}>
-          <Column style={{ width: "76px", verticalAlign: "top" }}>
-            {item.imageUrl && <Img src={item.imageUrl} alt="" width="64" height="64" style={{ ...image, width: "64px", height: "64px", objectFit: "cover" }} />}
-          </Column>
+          {photos && (
+            <Column style={{ width: "76px", verticalAlign: "top" }}>
+              {item.imageUrl && (
+                <Img
+                  src={item.imageUrl}
+                  alt=""
+                  width="64"
+                  height="64"
+                  style={{ ...image, width: "64px", height: "64px", objectFit: "cover" }}
+                />
+              )}
+            </Column>
+          )}
           <Column style={{ verticalAlign: "top" }}>
             <Text style={{ ...copy, margin: 0, lineHeight: "22px" }}>{item.title}</Text>
             <Text style={{ ...small, margin: 0 }}>{item.detail}</Text>
@@ -171,6 +194,7 @@ function renderSection(section: ModelSection, siteUrl: string): ReactNode {
           </Column>
         </Row>
       ));
+    }
     case "totals":
       return (
         <Section style={{ borderTop: `1px solid ${colors.border}`, paddingTop: "12px", margin: "4px 0 20px" }}>

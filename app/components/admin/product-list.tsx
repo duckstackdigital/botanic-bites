@@ -48,8 +48,9 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
 
   return (
     <div className="bg-card rounded-lg border">
-      <label className="flex min-h-11 items-center gap-3 border-b px-4 text-sm">
+      <label htmlFor="select-all-products" className="flex min-h-11 items-center gap-3 border-b px-4 text-sm">
         <Checkbox
+          id="select-all-products"
           checked={allChosen ? true : chosen.length ? "indeterminate" : false}
           onCheckedChange={() => onSelect(allChosen ? [] : ids)}
         />
@@ -58,8 +59,9 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
       <ul className="divide-y">
         {rows.map((row) => (
           <li key={row.id} className="flex items-center">
-            <label className="flex min-h-16 items-center self-stretch px-4">
+            <label htmlFor={`select-${row.id}`} className="flex min-h-16 items-center self-stretch px-4">
               <Checkbox
+                id={`select-${row.id}`}
                 aria-label={`Select ${row.title}`}
                 checked={selected.includes(row.id)}
                 onCheckedChange={(checked) =>

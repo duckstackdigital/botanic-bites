@@ -6,6 +6,7 @@ import { TOO_MANY, withinFormLimit } from "~/components/store/form-guard.server"
 import { SubmitButton } from "~/components/submit-button";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { cloudflareContext } from "~/lib/context.server";
+import { flushOutbox } from "~/lib/email/outbox.server";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
 import { seo } from "~/lib/seo";
 import { createServiceClient } from "~/lib/supabase.server";
@@ -23,7 +24,7 @@ const schema = z.object({
 type Result = { sent: boolean; errors: FieldErrors };
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { env } = context.get(cloudflareContext);
+  const { env, ctx } = context.get(cloudflareContext);
   const form = parseForm(schema, await request.formData());
   if (!form.ok) return data<Result>({ sent: false, errors: form.errors }, { status: 400 });
   const { company, ...message } = form.data;
@@ -39,6 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       { status: 500 },
     );
   }
+  ctx.waitUntil(flushOutbox(env));
   return data<Result>({ sent: true, errors: {} });
 }
 
