@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { decodeEntities } from "./entities";
 
 /** Cleans rich text before it is stored. Used by the admin and the Shopify importer. */
 export function cleanHtml(html: string): string {
@@ -38,6 +39,8 @@ export function cleanHtml(html: string): string {
   }).trim();
 }
 
+/** Plain text, for places that escape it themselves. Never put the result back into HTML. */
 export function htmlToText(html: string): string {
-  return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, " ").trim();
+  const text = sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} });
+  return decodeEntities(text).replace(/\s+/g, " ").trim();
 }

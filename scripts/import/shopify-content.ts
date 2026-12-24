@@ -1,4 +1,5 @@
 /** Reads care guides and policies out of the old shop's feed and pages. Pure. */
+import { decodeEntities } from "~/lib/entities";
 import { cleanHtml, htmlToText } from "~/lib/sanitize";
 
 export type ContentPage = {
@@ -9,16 +10,6 @@ export type ContentPage = {
   bodyHtml: string;
   publishedAt: string | null;
 };
-
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-
-export function decodeEntities(text: string): string {
-  return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, name: string) => {
-    if (!name.startsWith("#")) return ENTITIES[name.toLowerCase()] ?? match;
-    const hex = name[1]?.toLowerCase() === "x";
-    return String.fromCodePoint(Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10));
-  });
-}
 
 /** Text of an XML element, whether it is wrapped in CDATA or escaped. */
 function element(xml: string, name: string): string {
@@ -37,7 +28,7 @@ export function parseAtom(xml: string): ContentPage[] {
       kind: "guide" as const,
       handle,
       title: element(entry, "title"),
-      excerpt: decodeEntities(htmlToText(summary)),
+      excerpt: htmlToText(summary),
       bodyHtml: element(entry, "content"),
       publishedAt: element(entry, "published") || null,
     };
@@ -64,7 +55,7 @@ export function parsePolicy(html: string, handle: string): ContentPage | null {
   if (!body) return null;
   const heading = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(divContents(html, "shopify-policy__title") ?? html)?.[1] ?? "";
   const fallback = handle.replace(/-/g, " ").replace(/^./, (first) => first.toUpperCase());
-  const title = decodeEntities(htmlToText(heading)) || fallback;
+  const title = htmlToText(heading) || fallback;
   return { kind: "policy", handle, title, excerpt: "", bodyHtml: body, publishedAt: null };
 }
 

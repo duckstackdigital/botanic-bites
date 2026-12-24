@@ -4,9 +4,10 @@
  * npm run import:content -- https://www.botanicbites.co.za [--env .env.production --yes] [--dry-run] [--force]
  */
 import { parseArgs } from "node:util";
+import { decodeEntities } from "~/lib/entities";
 import { connect, must, run, type ScriptDb } from "../lib/env";
 import { copyImage, politeFetch } from "../lib/web";
-import { type ContentPage, decodeEntities, parseAtom, parsePolicy, prepareBody } from "./shopify-content";
+import { type ContentPage, parseAtom, parsePolicy, prepareBody } from "./shopify-content";
 
 const POLICIES = ["refund-policy", "privacy-policy", "terms-of-service"];
 

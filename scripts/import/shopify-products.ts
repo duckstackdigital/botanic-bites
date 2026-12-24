@@ -140,7 +140,11 @@ function parseProduct(handle: string, main: CsvRow, rows: CsvRow[], col: Read, w
     variants.push(variant);
   }
 
-  const images = parseImages(rows, variants, col);
+  const title = col.get(main, "title");
+  const images = parseImages(rows, variants, col).map((image) =>
+    // The shop shows the name by itself when a photo has no description.
+    isCopyOf(title, image.alt) ? { ...image, alt: "" } : image,
+  );
   if (images.length === 0) warnings.push(`${handle}: no image`);
 
   let status = parseStatus(col.get(main, "status"), col.get(main, "published"));
@@ -151,7 +155,7 @@ function parseProduct(handle: string, main: CsvRow, rows: CsvRow[], col: Read, w
 
   return {
     handle,
-    title: col.get(main, "title"),
+    title,
     descriptionHtml: cleanHtml(col.get(main, "body")),
     vendor: col.get(main, "vendor") || "Botanic Bites",
     type: col.get(main, "type"),
@@ -162,7 +166,7 @@ function parseProduct(handle: string, main: CsvRow, rows: CsvRow[], col: Read, w
       .filter(Boolean),
     status,
     optionNames,
-    ...parseSeo(col.get(main, "title"), col.get(main, "seoTitle"), col.get(main, "seoDescription")),
+    ...parseSeo(title, col.get(main, "seoTitle"), col.get(main, "seoDescription")),
     variants,
     images,
   };
@@ -171,13 +175,17 @@ function parseProduct(handle: string, main: CsvRow, rows: CsvRow[], col: Read, w
 /** Longer than any search result. Shops full of these have an app that copies the whole description. */
 const MAX_SEARCH_DESCRIPTION = 320;
 
+/** True for the product's own name, with or without the shop's name after it. */
+function isCopyOf(title: string, text: string): boolean {
+  const letters = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const withoutShop = text.replace(/\s+[-–|]\s+[^-–|]+$/, "");
+  return [text, withoutShop].some((value) => letters(value) === letters(title));
+}
+
 /** Keeps search texts someone wrote. Copies are left empty, so they follow the product when it is edited. */
 function parseSeo(title: string, seoTitle: string, seoDescription: string) {
-  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-  const withoutShop = seoTitle.replace(/\s+[-–|]\s+[^-–|]+$/, "");
-  const copiedTitle = [seoTitle, withoutShop].some((text) => letters(text) === letters(title));
   return {
-    seoTitle: copiedTitle ? null : seoTitle || null,
+    seoTitle: isCopyOf(title, seoTitle) ? null : seoTitle || null,
     seoDescription: seoDescription.length > MAX_SEARCH_DESCRIPTION ? null : seoDescription || null,
   };
 }

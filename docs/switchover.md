@@ -98,6 +98,11 @@ Notes:
   not include collections. If the shop refuses those requests, the product **Type** is used instead.
 - Shopify may leave stock quantities out of this file, for example when you have more than one location. The
   importer warns you; set stock in **Admin > Inventory**.
+- Reading the collections is slow: Shopify can ask for a minute's wait between pages. Products are saved first, so
+  you can open the shop while it runs.
+- **Unlisted** products stay unlisted: they open with their link, but are not in lists, search or the sitemap.
+- Search titles and photo descriptions that only repeat the product's name are left empty, and so are search
+  descriptions over 320 characters. The shop fills these in from the product.
 - A product with a missing price is saved as a draft.
 - Running the import again is safe, but it replaces titles, descriptions, prices and stock with what is in the
   file, overwriting edits and sales made in the new shop. Do your editing after the last import (step 10).

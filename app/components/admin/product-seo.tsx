@@ -1,6 +1,7 @@
 import { FormField } from "~/components/form-field";
 import { useRootData } from "~/hooks/use-root-data";
 import { MAX_SEO_DESCRIPTION } from "~/lib/constants";
+import { decodeEntities } from "~/lib/entities";
 import { slugify } from "~/lib/format";
 import { Section } from "./editor-fields";
 
@@ -20,8 +21,7 @@ type Props = {
 };
 
 const plain = (html: string) =>
-  html
-    .replace(/<[^>]+>/g, " ")
+  decodeEntities(html.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 
