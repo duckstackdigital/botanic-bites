@@ -129,12 +129,16 @@ function content(
     order ? [{ type: "button", label, href: `${siteUrl}/orders/${order.accessToken}` }] : [];
   const code = (note: string): Section[] =>
     copy.discountCode ? [{ type: "code", code: copy.discountCode, note }] : [];
+  const orderNumber: Section[] = order
+    ? [{ type: "text", text: `Order **${store.orderPrefix}${order.number}**`, muted: true }]
+    : [];
   const when = (condition: unknown, section: Section): Section[] => (condition ? [section] : []);
 
   switch (key) {
     case "order_confirmation":
       if (!order) return [];
       return [
+        ...orderNumber,
         ...orderSummary(order),
         destination(order, store),
         ...when(!order.isPickup && store.dispatchNote, { type: "text", text: store.dispatchNote, muted: true }),
@@ -143,6 +147,7 @@ function content(
     case "order_shipped":
       if (!order) return [];
       return [
+        ...orderNumber,
         {
           type: "details",
           title: "Tracking",
@@ -157,7 +162,7 @@ function content(
       ];
     case "order_ready_for_pickup":
       if (!order) return [];
-      return [destination(order, store), ...orderButton("View your order")];
+      return [...orderNumber, destination(order, store), ...orderButton("View your order")];
     case "order_cancelled":
       if (!order) return [];
       return [
