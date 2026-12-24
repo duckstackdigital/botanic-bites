@@ -12,7 +12,8 @@ const SECURITY_HEADERS: Record<string, string> = {
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
-    "form-action 'self' https://www.payfast.co.za https://sandbox.payfast.co.za",
+    // Browsers apply this to redirects too, and Payfast takes payments on both of its domains.
+    "form-action 'self' https://*.payfast.co.za https://*.payfast.io",
   ].join("; "),
 };
 
