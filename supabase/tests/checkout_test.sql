@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(46);
+select plan(60);
 
 select set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true);
 
@@ -116,6 +116,30 @@ insert into t select 'order4', pg_temp.checkout(pg_temp.new_cart(0, 2, 'FREEBIE'
 select is((select payment_status from orders where id = pg_temp.oid('order4')), 'paid', 'zero-total orders skip payment');
 do $$ begin perform cancel_order(pg_temp.oid('order4'), 'Test'); end $$;
 select is((select stock_on_hand from product_variants where id = '00000000-0000-0000-0000-0000000000c2'), 5, 'cancelling puts stock back');
+
+-- ---------------------------------------------------------------- correcting orders
+update shipping_methods set tracking_url_template = 'https://track.example/{number}' where id = '00000000-0000-0000-0000-0000000000a1';
+insert into t select 'order5', pg_temp.checkout(pg_temp.new_cart(0, 2), 'e@example.com', 23000, 'a1');
+select is(confirm_payment(pg_temp.oid('order5'), 'payfast', 'pf-5', 23000), 'confirmed', 'a delivery order is paid');
+select is(set_fulfilment(pg_temp.oid('order5'), 'shipped', 'Courier', 'WRONG'), true, 'shipping emails the customer');
+select is(set_fulfilment(pg_temp.oid('order5'), 'shipped', 'Courier', 'WRONG'), false, 'a double tap does not email twice');
+select is(set_fulfilment(pg_temp.oid('order5'), 'shipped', 'Courier', 'RIGHT', 'https://track.example/WRONG'), true, 'a corrected number sends a new email');
+select is((select tracking_url from orders where id = pg_temp.oid('order5')), 'https://track.example/RIGHT', 'and the link follows the number');
+do $$ begin perform set_fulfilment(pg_temp.oid('order5'), 'delivered'); end $$;
+select is((select count(*)::integer from email_outbox where order_id = pg_temp.oid('order5') and automation_key = 'care_follow_up'), 1, 'delivery queues the care email');
+do $$ begin perform set_fulfilment(pg_temp.oid('order5'), 'shipped'); end $$;
+select is((select delivered_at from orders where id = pg_temp.oid('order5')), null, 'delivery can be undone');
+select is((select count(*)::integer from email_outbox where order_id = pg_temp.oid('order5') and automation_key = 'care_follow_up'), 0, 'which takes back the care email');
+select is((select tracking_number from orders where id = pg_temp.oid('order5')), 'RIGHT', 'and keeps the tracking number');
+do $$ begin perform set_fulfilment(pg_temp.oid('order5'), 'unfulfilled'); end $$;
+select is((select tracking_number || tracking_url from orders where id = pg_temp.oid('order5')), '', 'moving back to To pack clears the tracking');
+select throws_like(format('select record_refund(%L, 5000, %L, true)', pg_temp.oid('order5'), 'Damaged'), 'Only a refund of the full amount%', 'a part refund cannot restock');
+do $$ begin perform record_refund(pg_temp.oid('order5'), 5000, 'Damaged'); end $$;
+select is((select stock_on_hand from product_variants where id = '00000000-0000-0000-0000-0000000000c2'), 3, 'a part refund leaves stock alone');
+do $$ begin perform record_refund(pg_temp.oid('order5'), 18000, 'All of it', true); end $$;
+select is((select stock_on_hand from product_variants where id = '00000000-0000-0000-0000-0000000000c2'), 5, 'refunding the rest can restock');
+update discounts set is_active = false where code = 'ONCE';
+select is(quote_items(pg_temp.items(0, 1), 'ONCE') -> 'discount_error' ->> 'code', 'expired', 'a switched-off code is over');
 
 -- ---------------------------------------------------------------- audiences and messages
 insert into customers (email, tags) values ('old-shop@example.com', '{ordered-on-shopify,vip}');

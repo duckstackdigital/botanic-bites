@@ -70,7 +70,7 @@ export function discountErrorMessage(error: NonNullable<Quote["discount_error"]>
     case "not_active":
       return "That code isn't active yet.";
     case "expired":
-      return "That code has expired.";
+      return "That code is no longer available.";
     case "min_subtotal":
       return `Spend ${formatMoney(error.min_subtotal_cents ?? 0)} or more to use this code.`;
     case "min_quantity":

@@ -773,7 +773,7 @@ isOneToOne: false
 { Args: { "p_actor"?: string,"p_order_id": string,"p_restock": boolean }; Returns: undefined
                            },
 "set_fulfilment":
-{ Args: { "p_courier"?: string,"p_order_id": string,"p_status": string,"p_tracking_number"?: string,"p_tracking_url"?: string }; Returns: undefined
+{ Args: { "p_courier"?: string,"p_order_id": string,"p_status": string,"p_tracking_number"?: string,"p_tracking_url"?: string }; Returns: boolean
                            },
 "start_campaign":
 { Args: { "p_campaign_id": string }; Returns: number
