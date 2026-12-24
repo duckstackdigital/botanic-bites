@@ -162,10 +162,23 @@ function parseProduct(handle: string, main: CsvRow, rows: CsvRow[], col: Read, w
       .filter(Boolean),
     status,
     optionNames,
-    seoTitle: col.get(main, "seoTitle") || null,
-    seoDescription: col.get(main, "seoDescription") || null,
+    ...parseSeo(col.get(main, "title"), col.get(main, "seoTitle"), col.get(main, "seoDescription")),
     variants,
     images,
+  };
+}
+
+/** Longer than any search result. Shops full of these have an app that copies the whole description. */
+const MAX_SEARCH_DESCRIPTION = 320;
+
+/** Keeps search texts someone wrote. Copies are left empty, so they follow the product when it is edited. */
+function parseSeo(title: string, seoTitle: string, seoDescription: string) {
+  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const withoutShop = seoTitle.replace(/\s+[-–|]\s+[^-–|]+$/, "");
+  const copiedTitle = [seoTitle, withoutShop].some((text) => letters(text) === letters(title));
+  return {
+    seoTitle: copiedTitle ? null : seoTitle || null,
+    seoDescription: seoDescription.length > MAX_SEARCH_DESCRIPTION ? null : seoDescription || null,
   };
 }
 

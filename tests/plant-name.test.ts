@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePlantName } from "~/components/store/plant-name";
+import { parsePlantName, plantNameText } from "~/components/store/plant-name";
 
 /** Italics as *stars*, the common name in brackets. */
 const show = (title: string) => {
@@ -22,5 +22,9 @@ describe("plant names", () => {
     ["Standard Carnivorous Plant Mix", "Standard Carnivorous Plant Mix"],
   ])("sets %s", (title, expected) => {
     expect(show(title)).toBe(expected);
+  });
+
+  it("reads as plain text in messages", () => {
+    expect(plantNameText('Tropical Sundew-D. Venusta "Alba"')).toBe("Tropical Sundew D. venusta ‘Alba’");
   });
 });

@@ -32,7 +32,7 @@ type Props = {
   rows: ProductRow[];
   selected: string[];
   onSelect: (ids: string[]) => void;
-  onBulk: (status: "active" | "draft" | "archived") => void;
+  onBulk: (status: "active" | "unlisted" | "draft" | "archived") => void;
   busy: boolean;
 };
 
@@ -114,6 +114,9 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("unlisted")}>
+                Unlist
+              </DropdownMenuItem>
               <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("draft")}>
                 Move to draft
               </DropdownMenuItem>

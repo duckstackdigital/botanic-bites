@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UNLIMITED_STOCK } from "./constants";
+import { MAX_SEO_DESCRIPTION, UNLIMITED_STOCK } from "./constants";
 import { parseMoney, slugify } from "./format";
 import type { FieldErrors } from "./forms.server";
 import { cleanHtml } from "./sanitize";
@@ -45,7 +45,7 @@ const productSchema = z
     isFeatured: z.boolean(),
     careGuide: z.string(),
     seoTitle: z.string().trim().max(200),
-    seoDescription: z.string().trim().max(400),
+    seoDescription: z.string().trim().max(MAX_SEO_DESCRIPTION),
     handle: z.string().trim().max(200),
     optionNames: z.array(z.string().trim().min(1, "Name each option, such as Size")).max(3),
     variants: z

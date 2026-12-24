@@ -226,7 +226,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
             !signedIn && (
               <p className="text-sm">
                 Have an account?{" "}
-                <Link to="/login?next=/checkout" className="text-brand underline underline-offset-4">
+                <Link to="/login?next=%2Fcheckout" className="text-brand underline underline-offset-4">
                   Sign in
                 </Link>
               </p>

@@ -60,6 +60,16 @@ describe("product export", () => {
     expect(warnings).toContain("mix: no image");
   });
 
+  it("drops search texts that only copy the product", () => {
+    const seoOf = (title: string, description: string) => {
+      const file = NEWER.replace("Buy a sundew,Sticky leaves", `${title},${description}`);
+      const { seoTitle, seoDescription } = parseProductsCsv(file).products[0] ?? {};
+      return [seoTitle, seoDescription];
+    };
+    expect(seoOf("Sundew - Botanic Bites", "Sticky leaves")).toEqual([null, "Sticky leaves"]);
+    expect(seoOf("Buy a sundew - Botanic Bites", "Sticky ".repeat(60))).toEqual(["Buy a sundew - Botanic Bites", null]);
+  });
+
   it("reads the newer header names", () => {
     const parsed = parseProductsCsv(NEWER);
     const [sundew, butterwort] = parsed.products;

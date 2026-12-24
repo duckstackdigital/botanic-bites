@@ -6,7 +6,7 @@ import { z } from "zod";
 import { isPartlyDiscounted } from "~/components/checkout/quote-lines";
 import { Totals } from "~/components/checkout/totals";
 import { OnChange } from "~/components/store/on-change";
-import { PlantName } from "~/components/store/plant-name";
+import { PlantName, plantNameText } from "~/components/store/plant-name";
 import { QuantityStepper } from "~/components/store/quantity-stepper";
 import { TwoTouchTrap } from "~/components/store/two-touch-trap";
 import { StoredImage } from "~/components/stored-image";
@@ -157,7 +157,8 @@ async function variantName(db: Db, variantId: string): Promise<string> {
     .eq("id", variantId)
     .single();
   if (!variant) return "to your cart";
-  return variant.title === "Default" ? variant.products.title : `${variant.products.title}, ${variant.title}`;
+  const plant = plantNameText(variant.products.title);
+  return variant.title === "Default" ? plant : `${plant}, ${variant.title}`;
 }
 
 export default function CartPage({ loaderData }: Route.ComponentProps) {
@@ -297,7 +298,7 @@ function CartLine({ line, quote, showSaving }: { line: QuoteLine; quote: Quote; 
     );
   const remove = () => {
     update(0);
-    toast(`Removed ${line.title}`, {
+    toast(`Removed ${plantNameText(line.title)}`, {
       duration: UNDO_MS,
       action: { label: "Undo", onClick: () => update(line.quantity) },
     });

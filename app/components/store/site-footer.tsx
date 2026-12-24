@@ -4,7 +4,7 @@ import { canCollect, courierNote, type DeliveryMethod } from "~/lib/delivery";
 import type { PublicSettings } from "~/lib/settings.server";
 
 const HELP = [
-  { to: "/login?next=/account", label: "Find your order" },
+  { to: "/login?next=%2Faccount", label: "Find your order" },
   { to: "/care-guides", label: "Care guides" },
   { to: "/pages/shipping-pickup-policy", label: "Shipping and pickup" },
   { to: "/policies/refund-policy", label: "Refunds and returns" },

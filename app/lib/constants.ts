@@ -18,3 +18,6 @@ export const MAX_LINE_QUANTITY = 99;
 
 /** A collection with this address becomes the place beginners are sent to. The shop works without it. */
 export const BEGINNER_COLLECTION = "good-first-plants";
+
+/** Imported search descriptions can be long. Anything saved once must stay saveable. */
+export const MAX_SEO_DESCRIPTION = 2000;

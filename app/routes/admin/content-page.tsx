@@ -3,6 +3,7 @@ import { z } from "zod";
 import { useActionToast } from "~/components/admin/action-toast";
 import { useAddedNotice } from "~/components/admin/editor-notices";
 import { type PageDraft, PageEditor } from "~/components/admin/product-page-editor";
+import { MAX_SEO_DESCRIPTION } from "~/lib/constants";
 import { sessionContext } from "~/lib/context.server";
 import { slugify } from "~/lib/format";
 import { readJson, validationErrors } from "~/lib/products.server";
@@ -66,7 +67,7 @@ const schema = z.object({
   imagePath: z.string(),
   isPublished: z.boolean(),
   seoTitle: z.string().trim().max(200),
-  seoDescription: z.string().trim().max(400),
+  seoDescription: z.string().trim().max(MAX_SEO_DESCRIPTION),
 });
 
 type ActionResult = { message?: string; errors?: Record<string, string> };

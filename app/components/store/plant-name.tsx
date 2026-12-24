@@ -57,6 +57,12 @@ function tidyQuotes(text: string): string {
   );
 }
 
+/** The same name as plain text, for messages and labels. */
+export function plantNameText(title: string): string {
+  const { common, latin, rest } = parsePlantName(title);
+  return [common, ...latin.map((part) => part.text), rest].filter(Boolean).join(" ");
+}
+
 type Props = {
   title: string;
   /** stacked: scientific name first, common name under it. inline: one line of running text. */

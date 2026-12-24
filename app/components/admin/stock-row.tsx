@@ -126,7 +126,7 @@ export function StockRow({ row, onDirty }: Props) {
               name="quantity"
               inputMode="numeric"
               enterKeyHint="done"
-              aria-label={`Plants not sold yet, ${name}`}
+              aria-label={`Plants in stock, ${name}`}
               className="w-16 text-center"
               value={value}
               onFocus={(event) => event.target.select()}

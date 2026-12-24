@@ -3,6 +3,7 @@ import { z } from "zod";
 import { useActionToast } from "~/components/admin/action-toast";
 import { useAddedNotice } from "~/components/admin/editor-notices";
 import { type CollectionDraft, CollectionEditor } from "~/components/admin/product-collection-editor";
+import { MAX_SEO_DESCRIPTION } from "~/lib/constants";
 import { sessionContext } from "~/lib/context.server";
 import { slugify } from "~/lib/format";
 import { readJson, validationErrors } from "~/lib/products.server";
@@ -80,7 +81,7 @@ const schema = z.object({
   isPublished: z.boolean(),
   position: z.string().regex(/^\d{0,4}$/, "Use a whole number"),
   seoTitle: z.string().trim().max(200),
-  seoDescription: z.string().trim().max(400),
+  seoDescription: z.string().trim().max(MAX_SEO_DESCRIPTION),
   productIds: z.array(z.uuid()),
 });
 

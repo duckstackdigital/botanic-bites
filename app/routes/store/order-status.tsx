@@ -134,7 +134,7 @@ export default function OrderStatus({ loaderData }: Route.ComponentProps) {
           <p className="text-muted-foreground mt-1 mb-4 max-w-prose">
             Sign in with {order.email} and this order will be waiting there. No password needed.
           </p>
-          <Form method="post" action="/login?next=/account">
+          <Form method="post" action="/login?next=%2Faccount">
             <input type="hidden" name="email" value={String(order.email)} />
             <SubmitButton variant="outline" name="intent" value="send-code">
               Email me a code

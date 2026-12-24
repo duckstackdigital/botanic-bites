@@ -24,8 +24,13 @@ export function truncate(text: string, max = 160): string {
   return `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length).replace(/[,.;:]$/, "")}…`;
 }
 
+/** Titles from Shopify already end in the shop's name, so it is taken off before it goes on again. */
+export function pageTitle(title: string): string {
+  return `${title.replace(new RegExp(`\\s*[-–—|]\\s*${SITE_NAME}\\s*$`, "i"), "")} | ${SITE_NAME}`;
+}
+
 export function seo({ title, description, path, siteUrl, image, type = "website", noindex }: Input): MetaDescriptor[] {
-  const fullTitle = `${title} | ${SITE_NAME}`;
+  const fullTitle = pageTitle(title);
   const url = absoluteUrl(siteUrl, path);
   const picture = absoluteUrl(siteUrl, image || "/brand/hero-sm.webp");
   return [

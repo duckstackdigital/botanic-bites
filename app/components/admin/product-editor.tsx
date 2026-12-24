@@ -160,7 +160,7 @@ export function ProductEditor({ id, draft: initial, fetcher, saved, ...lookups }
         dirty={dirty}
         busy={busy}
         saved={saved}
-        savedText={liveUrl ? <LiveNotice to={liveUrl} /> : "Saved"}
+        savedText={liveUrl ? <LiveNotice to={liveUrl} unlisted={draft.status === "unlisted"} /> : "Saved"}
         problems={Object.keys(errors ?? {}).length}
         waiting={uploading ? `Waiting for ${pluralise(uploading, "photo")}` : undefined}
         blocker={blocker}

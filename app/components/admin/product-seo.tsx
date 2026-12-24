@@ -1,5 +1,6 @@
 import { FormField } from "~/components/form-field";
 import { useRootData } from "~/hooks/use-root-data";
+import { MAX_SEO_DESCRIPTION } from "~/lib/constants";
 import { slugify } from "~/lib/format";
 import { Section } from "./editor-fields";
 
@@ -57,6 +58,7 @@ export function SeoFields(props: Props) {
         value={props.seoTitle}
         placeholder={props.title}
         maxLength={200}
+        error={props.errors?.seoTitle}
         onChange={(event) => props.onSeoTitle(event.target.value)}
       />
       <FormField
@@ -64,7 +66,9 @@ export function SeoFields(props: Props) {
         name="seoDescription"
         multiline
         rows={3}
-        maxLength={400}
+        maxLength={MAX_SEO_DESCRIPTION}
+        error={props.errors?.seoDescription}
+        hint="Search engines show about the first 160 characters."
         value={props.seoDescription}
         onChange={(event) => props.onSeoDescription(event.target.value)}
       />

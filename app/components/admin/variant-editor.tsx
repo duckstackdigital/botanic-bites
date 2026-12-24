@@ -191,7 +191,7 @@ function VariantFields({ variant, index, errors, extras, inList, patch }: Fields
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
       <FormField label="Price (R)" inputMode="decimal" required {...field("price")} />
       <FormField
-        label={variant.trackInventory ? "Not sold yet" : "Stock (not counted)"}
+        label={variant.trackInventory ? "In stock" : "Stock (not counted)"}
         inputMode="numeric"
         required
         placeholder="0"

@@ -41,7 +41,8 @@ export function EmailPreview({ subject, html, busy }: Props) {
       </p>
       <iframe
         title="Email preview"
-        sandbox=""
+        // Scripts stay blocked. Same-origin only lets images from a local address load in development.
+        sandbox="allow-same-origin"
         srcDoc={html}
         className={cn(
           "bg-card mx-auto h-[70svh] w-full rounded-lg border",

@@ -21,10 +21,16 @@ export function HeaderStatus({ to, children }: { to?: string | null; children?: 
 }
 
 /** Shown in the save bar after saving something that shoppers can see. */
-export function LiveNotice({ to }: { to: string }) {
+export function LiveNotice({ to, unlisted }: { to: string; unlisted?: boolean }) {
   return (
     <span>
-      Live<span className="max-sm:hidden"> in the shop</span>
+      {unlisted ? (
+        "Open with the link"
+      ) : (
+        <>
+          Live<span className="max-sm:hidden"> in the shop</span>
+        </>
+      )}
       <Link to={to} target="_blank" className="text-brand -my-3 ml-2 inline-block py-3 underline">
         View
       </Link>
