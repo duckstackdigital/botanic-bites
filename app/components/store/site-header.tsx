@@ -1,6 +1,6 @@
-import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink } from "react-router";
+import { Menu, Search, ShoppingCart, User, X } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import {
   Sheet,
@@ -21,6 +21,7 @@ type Collection = { handle: string; title: string };
 type Props = { storeName: string; cartCount: number; collections: Collection[] };
 
 const NAV = [
+  { to: "/", label: "Home" },
   { to: "/collections/shop-all", label: "Shop" },
   { to: "/care-guides", label: "Care guides" },
   { to: "/pages/shipping-pickup-policy", label: "Delivery" },
@@ -30,7 +31,7 @@ const NAV = [
 export function SiteHeader({ storeName, cartCount, collections }: Props) {
   const { signedIn, isStaff } = useRootData();
   return (
-    <header className="site-header bg-background sticky top-0 z-40 border-b">
+    <header className="site-header bg-card sticky top-0 z-40 border-b">
       <div className="container-page grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="-ml-2 flex items-center lg:ml-0">
           <MobileMenu collections={collections} signedIn={signedIn} />
@@ -41,7 +42,10 @@ export function SiteHeader({ storeName, cartCount, collections }: Props) {
                 to={item.to}
                 prefetch="intent"
                 className={({ isActive }) =>
-                  cn("py-2 underline-offset-8 hover:underline", isActive ? "underline" : "text-muted-foreground")
+                  cn(
+                    "decoration-brand py-2 decoration-2 underline-offset-8 hover:underline",
+                    isActive ? "underline" : "text-muted-foreground",
+                  )
                 }
               >
                 {item.label}
@@ -58,25 +62,30 @@ export function SiteHeader({ storeName, cartCount, collections }: Props) {
               <Link to="/admin">Admin</Link>
             </Button>
           )}
-          <Button asChild variant="ghost" size="icon" className="size-11">
+          <Button asChild variant="ghost" size="icon" className="text-brand hover:text-brand size-11">
             <Link to="/search" aria-label="Search">
-              <Search className="size-5" />
+              <Search className="size-4.5" />
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="icon" className="hidden size-11 sm:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="text-brand hover:text-brand hidden size-11 sm:inline-flex"
+          >
             <Link to={signedIn ? "/account" : "/login"} aria-label={signedIn ? "Your account" : "Sign in"}>
               <User className="size-5" />
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="icon" className="relative size-11">
+          <Button asChild variant="ghost" size="icon" className="text-brand hover:text-brand relative size-11">
             <Link to="/cart" aria-label={cartCount ? `Cart, ${pluralise(cartCount, "item")}` : "Cart, empty"}>
-              <ShoppingBag className="size-5" />
+              <ShoppingCart className="size-5.5" />
               <OnChange
                 value={cartCount}
                 effect="zoom-in-50 duration-200"
                 aria-hidden
                 className={cn(
-                  "bg-brand text-brand-foreground ring-background absolute top-0.5 right-0 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.6875rem] font-bold tabular-nums ring-2",
+                  "bg-brand text-brand-foreground ring-card absolute top-0.5 right-0 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.6875rem] font-bold tabular-nums ring-2",
                   cartCount === 0 && "hidden",
                 )}
               >
@@ -93,13 +102,18 @@ export function SiteHeader({ storeName, cartCount, collections }: Props) {
 function MobileMenu({ collections, signedIn }: { collections: Collection[]; signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const links = [
-    ...NAV.slice(1),
+    ...NAV.slice(2),
     { to: signedIn ? "/account" : "/login", label: signedIn ? "Your account" : "Sign in or register" },
   ];
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Open menu">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-brand hover:text-brand size-11 lg:hidden"
+          aria-label="Open menu"
+        >
           <Menu className="size-6" />
         </Button>
       </SheetTrigger>
@@ -114,6 +128,11 @@ function MobileMenu({ collections, signedIn }: { collections: Collection[]; sign
           </SheetClose>
         </SheetHeader>
         <nav aria-label="Menu" className="flex flex-col p-4">
+          <SheetClose asChild>
+            <Link to="/" className="font-heading py-2.5 text-xl">
+              Home
+            </Link>
+          </SheetClose>
           {[
             { handle: "shop-all", title: "Shop all plants" },
             ...collections.filter((c) => !isAllCollection(c.handle)),

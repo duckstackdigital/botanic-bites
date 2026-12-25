@@ -1,9 +1,9 @@
-import { Copy } from "lucide-react";
 import { useEffect } from "react";
 import { useFetcher, useRevalidator } from "react-router";
 import { ConfirmAction } from "~/components/admin/confirm-action";
 import type { EditorResult } from "~/components/admin/mailroom-campaign-editor";
 import { EmailPreview } from "~/components/admin/mailroom-preview";
+import { Copy } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { formatDateTime, pluralise } from "~/lib/format";

@@ -1,14 +1,14 @@
-import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, type ShouldRevalidateFunctionArgs, useFetcher } from "react-router";
 import { QuoteLines } from "~/components/checkout/quote-lines";
 import { Totals } from "~/components/checkout/totals";
+import { Dropdown, DropdownOption } from "~/components/dropdown";
 import { FormField } from "~/components/form-field";
+import { ChevronDown } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import { useFormErrors } from "~/hooks/use-form-errors";
 import { issueMessage, type PlaceOrderResult, type Quote } from "~/lib/cart";
@@ -382,26 +382,26 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               />
             </div>
             <div className="grid grid-cols-[1fr_7rem] gap-4">
-              <div className="grid content-start gap-1.5 *:data-[slot=native-select-wrapper]:w-full">
+              <div className="grid content-start gap-1.5">
                 <Label htmlFor="province">Province</Label>
-                <NativeSelect
+                <Dropdown
                   id="province"
                   name="province"
                   autoComplete="address-level1"
+                  placeholder="Choose"
                   required
                   value={province}
-                  onChange={(event) => setProvince(event.target.value)}
+                  onValueChange={setProvince}
                   aria-invalid={Boolean(errors.province)}
                   aria-describedby={errors.province ? "province-error" : undefined}
                   className="w-full"
                 >
-                  <NativeSelectOption value="">Choose</NativeSelectOption>
                   {PROVINCES.map((name) => (
-                    <NativeSelectOption key={name} value={name}>
+                    <DropdownOption key={name} value={name}>
                       {name}
-                    </NativeSelectOption>
+                    </DropdownOption>
                   ))}
-                </NativeSelect>
+                </Dropdown>
                 {errors.province && (
                   <p id="province-error" role="alert" className="text-destructive text-sm">
                     {errors.province}

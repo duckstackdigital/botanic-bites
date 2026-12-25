@@ -1,7 +1,7 @@
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { useFetcher } from "react-router";
 import { FormField } from "~/components/form-field";
+import { Trash2 } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { slugify } from "~/lib/format";
 import { ConfirmAction } from "./confirm-action";

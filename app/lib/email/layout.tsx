@@ -69,7 +69,7 @@ function Tile({ product }: { product: ProductTile }) {
         </Link>
       </Text>
       <Text style={{ ...copy, lineHeight: "22px" }}>
-        <strong style={product.wasPrice ? { color: colors.highlight } : undefined}>{product.price}</strong>
+        <strong>{product.price}</strong>
         {product.wasPrice && <s style={{ marginLeft: "6px", color: colors["muted-foreground"] }}>{product.wasPrice}</s>}
       </Text>
     </>
@@ -247,10 +247,11 @@ export function EmailLayout({ model, context }: { model: EmailModel; context: Re
           <Section style={{ textAlign: "center", padding: "8px 0 16px" }}>
             <Link href={siteUrl}>
               <Img
-                src={`${siteUrl}/brand/logo.png`}
+                // Has its own pale green shape behind it, so the black logo still shows in dark mode.
+                src={`${siteUrl}/brand/logo-email.png`}
                 alt={store.storeName}
-                width="96"
-                style={{ display: "inline-block", width: "96px", height: "auto" }}
+                width="128"
+                style={{ display: "inline-block", width: "128px", height: "auto" }}
               />
             </Link>
           </Section>

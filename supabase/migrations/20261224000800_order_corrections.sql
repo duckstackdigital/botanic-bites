@@ -1,4 +1,6 @@
 -- Undoing or correcting a sent order also corrects what the customer is told. Returns true when it queued an email now.
+set search_path = public, extensions;
+
 drop function public.set_fulfilment(uuid, text, text, text, text);
 create function public.set_fulfilment(
   p_order_id uuid, p_status text, p_courier text default '', p_tracking_number text default '', p_tracking_url text default ''

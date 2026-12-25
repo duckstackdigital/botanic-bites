@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import { useId, useRef } from "react";
 import { Link, useFetcher } from "react-router";
 import { z } from "zod";
@@ -6,6 +5,7 @@ import { useActionToast } from "~/components/admin/action-toast";
 import { ConfirmAction } from "~/components/admin/confirm-action";
 import { MailroomNav } from "~/components/admin/mailroom-nav";
 import { PageHeader } from "~/components/admin/page-header";
+import { ChevronRight } from "~/components/icons";
 import { Switch } from "~/components/ui/switch";
 import { sessionContext } from "~/lib/context.server";
 import { pluralise } from "~/lib/format";
@@ -16,7 +16,7 @@ import type { Route } from "./+types/automations";
 const GROUPS = [
   { category: "transactional", title: "Customer emails", note: "Order updates and replies to something a person did." },
   { category: "marketing", title: "Marketing", note: "Include an unsubscribe link and skip anyone who has left." },
-  { category: "staff", title: "Staff alerts", note: "Sent to you." },
+  { category: "staff", title: "Staff alerts", note: "Sent to you and your team." },
 ];
 
 export function meta() {

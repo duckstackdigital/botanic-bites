@@ -1,4 +1,4 @@
-import { Sprout } from "lucide-react";
+import { Camera } from "~/components/icons";
 import { useRootData } from "~/hooks/use-root-data";
 import { imageSrcSet, imageUrl } from "~/lib/image";
 import { cn } from "~/lib/utils";
@@ -23,7 +23,7 @@ export function StoredImage({ path, alt, sizes, className, priority = false }: P
         role="img"
         aria-label={alt}
       >
-        <Sprout className="size-8" strokeWidth={1.25} aria-hidden />
+        <Camera className="size-8" strokeWidth={1.25} aria-hidden />
       </span>
     );
   }

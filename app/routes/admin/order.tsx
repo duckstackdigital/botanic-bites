@@ -1,4 +1,3 @@
-import { MessageCircle, Printer, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { data, useFetcher } from "react-router";
 import { z } from "zod";
@@ -11,6 +10,7 @@ import { PackingSlip } from "~/components/admin/order-packing-slip";
 import { CustomerPanel, DeliveryPanel, ItemsPanel, PaymentPanel } from "~/components/admin/order-panels";
 import { PageHeader } from "~/components/admin/page-header";
 import { OrderBadges, refundOwed } from "~/components/admin/status-badge";
+import { MessageCircle, Printer, TriangleAlert } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";

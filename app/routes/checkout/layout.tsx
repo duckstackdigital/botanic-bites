@@ -1,5 +1,5 @@
-import { Lock } from "lucide-react";
 import { Link, Outlet } from "react-router";
+import { Lock } from "~/components/icons";
 import { cloudflareContext } from "~/lib/context.server";
 import { getPublicSettings } from "~/lib/settings.server";
 import type { Route } from "./+types/layout";

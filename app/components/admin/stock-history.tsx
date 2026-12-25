@@ -1,5 +1,5 @@
-import { Check, History } from "lucide-react";
 import { Link, useFetcher } from "react-router";
+import { Check, History } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet";
 import { Spinner } from "~/components/ui/spinner";
@@ -53,7 +53,7 @@ export function StockHistory({ variantId, name, saved }: Props) {
             </p>
           ) : rows.length === 0 ? (
             <EmptyList
-              icon={History}
+              icon="clock"
               title="No changes yet"
               text="Deliveries, sales and corrections will be listed here."
             />

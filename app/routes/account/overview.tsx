@@ -1,9 +1,10 @@
-import { ChevronRight } from "lucide-react";
 import { Link, useRouteLoaderData } from "react-router";
+import { ChevronRight } from "~/components/icons";
+import { SpotIcon } from "~/components/spot-icon";
 import { PlantName } from "~/components/store/plant-name";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { getUser } from "~/lib/auth.server";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney } from "~/lib/format";
@@ -37,6 +38,9 @@ export default function AccountOrders({ loaderData }: Route.ComponentProps) {
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia>
+            <SpotIcon name="receipt" />
+          </EmptyMedia>
           <EmptyTitle>
             <h1>No orders yet</h1>
           </EmptyTitle>

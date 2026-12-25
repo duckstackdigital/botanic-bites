@@ -1,10 +1,10 @@
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2 } from "lucide-react";
 import { useState } from "react";
+import { Dropdown, DropdownOption } from "~/components/dropdown";
+import { Bold, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2 } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 
 type Props = { label: string; content: string; onChange: (html: string) => void };
 
@@ -84,12 +84,11 @@ function Toolbar({ editor }: { editor: Editor }) {
   return (
     <div className="border-b p-1">
       <div className="flex flex-wrap items-center gap-0.5" role="toolbar" aria-label="Text formatting">
-        <NativeSelect
+        <Dropdown
           size="sm"
           aria-label="Text style"
           value={state.block}
-          onChange={(event) => {
-            const value = event.target.value;
+          onValueChange={(value) => {
             if (value === "p") chain().setParagraph().run();
             else
               chain()
@@ -97,10 +96,10 @@ function Toolbar({ editor }: { editor: Editor }) {
                 .run();
           }}
         >
-          <NativeSelectOption value="p">Paragraph</NativeSelectOption>
-          <NativeSelectOption value="2">Heading</NativeSelectOption>
-          <NativeSelectOption value="3">Subheading</NativeSelectOption>
-        </NativeSelect>
+          <DropdownOption value="p">Paragraph</DropdownOption>
+          <DropdownOption value="2">Heading</DropdownOption>
+          <DropdownOption value="3">Subheading</DropdownOption>
+        </Dropdown>
         {tool("Bold", Bold, () => chain().toggleBold().run(), state.bold)}
         {tool("Italic", Italic, () => chain().toggleItalic().run(), state.italic)}
         {tool("Link", Link2, () => setLink(editor.getAttributes("link").href ?? ""), state.link)}

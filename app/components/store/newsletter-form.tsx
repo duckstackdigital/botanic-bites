@@ -27,9 +27,7 @@ export function NewsletterForm() {
         />
         {/* Hidden from people; bots fill it in. */}
         <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-        <SubmitButton fetcher={fetcher} variant="secondary">
-          Sign up
-        </SubmitButton>
+        <SubmitButton fetcher={fetcher}>Sign up</SubmitButton>
       </div>
       {fetcher.data && !fetcher.data.ok && (
         <p role="alert" className="mt-2 text-sm">

@@ -156,9 +156,10 @@ export default function SentEmails({ loaderData }: Route.ComponentProps) {
         ]}
         empty={
           search || status !== "all" ? (
-            <EmptyList title="Nothing here" text="No emails match this filter." />
+            <EmptyList icon="mail" title="Nothing here" text="No emails match this filter." />
           ) : (
             <EmptyList
+              icon="mail"
               title="No emails yet"
               text="Order updates and sign-up emails are listed here once they go out."
             />

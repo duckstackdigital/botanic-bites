@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Blocker } from "react-router";
+import { Check } from "~/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import {
   AlertDialog,

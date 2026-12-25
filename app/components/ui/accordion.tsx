@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import { ChevronDownIcon } from "lucide-react"
+import { ChevronDown as ChevronDownIcon } from "~/components/icons"
 import { Accordion as AccordionPrimitive } from "radix-ui"
 
 function Accordion({

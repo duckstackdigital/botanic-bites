@@ -1,5 +1,6 @@
 import { data, Form, Link } from "react-router";
 import { z } from "zod";
+import { SpotIcon } from "~/components/spot-icon";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { cloudflareContext } from "~/lib/context.server";
@@ -34,6 +35,7 @@ export default function Unsubscribe({ loaderData, actionData }: Route.ComponentP
     <div className="container-page flex max-w-xl flex-col items-center gap-4 py-16 text-center">
       {actionData?.ok ? (
         <div role="status" className="flex flex-col items-center gap-4">
+          <SpotIcon name="bell-off" />
           <h1 className="text-3xl font-medium">You're unsubscribed</h1>
           <p className="text-muted-foreground">
             You won't get marketing email from us. Messages about your orders still arrive.
@@ -44,6 +46,7 @@ export default function Unsubscribe({ loaderData, actionData }: Route.ComponentP
         </div>
       ) : broken ? (
         <>
+          <SpotIcon name="broken-link" />
           <h1 className="text-3xl font-medium">That link doesn't work</h1>
           <p className="text-muted-foreground">Send us a message and we will take you off the list.</p>
           <Button asChild>
@@ -52,6 +55,7 @@ export default function Unsubscribe({ loaderData, actionData }: Route.ComponentP
         </>
       ) : (
         <>
+          <SpotIcon name="mail" />
           <h1 className="text-3xl font-medium">Unsubscribe from our emails?</h1>
           <p className="text-muted-foreground">You will stop getting restock news and care tips.</p>
           <Form method="post">

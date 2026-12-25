@@ -1,4 +1,3 @@
-import { Inbox, Mail, Trash2 } from "lucide-react";
 import { data, Link, useFetcher } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { ListToolbar } from "~/components/admin/list-toolbar";
 import { searchWords } from "~/components/admin/order-format";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
+import { Mail, Trash2 } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "~/components/ui/accordion";
 import { Button } from "~/components/ui/button";
@@ -107,7 +107,7 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
       <ListToolbar placeholder="Search messages" tabs={TABS} />
       {messages.length === 0 ? (
         <EmptyList
-          icon={Inbox}
+          icon="inbox"
           title={handled ? "Nothing handled yet" : "No open messages"}
           text={
             handled

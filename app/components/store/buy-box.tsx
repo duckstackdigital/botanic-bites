@@ -1,7 +1,7 @@
-import { Minus, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useFetcher, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { Minus, Plus } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";

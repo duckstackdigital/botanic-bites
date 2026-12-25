@@ -1,11 +1,11 @@
-import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
+import { Dropdown, DropdownOption } from "~/components/dropdown";
+import { Minus, Plus } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { NativeSelect } from "~/components/ui/native-select";
 import { Spinner } from "~/components/ui/spinner";
 import { StatusBadge } from "./status-badge";
 import { StockHistory } from "./stock-history";
@@ -155,16 +155,11 @@ export function StockRow({ row, onDirty }: Props) {
             ref={controls}
             className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 flex basis-full scroll-mb-40 items-center justify-end gap-2 motion-safe:duration-150 lg:order-2"
           >
-            <NativeSelect
-              name="reason"
-              aria-label={`Reason, ${name}`}
-              value={chosenReason}
-              onChange={(event) => setReason(event.target.value)}
-            >
-              <option value="received">Received</option>
-              <option value="correction">Correction</option>
-              <option value="damaged">Damaged</option>
-            </NativeSelect>
+            <Dropdown name="reason" aria-label={`Reason, ${name}`} value={chosenReason} onValueChange={setReason}>
+              <DropdownOption value="received">Received</DropdownOption>
+              <DropdownOption value="correction">Correction</DropdownOption>
+              <DropdownOption value="damaged">Damaged</DropdownOption>
+            </Dropdown>
             <Button type="submit" disabled={fetcher.state !== "idle"}>
               {fetcher.state !== "idle" && <Spinner />}
               Set to {count}

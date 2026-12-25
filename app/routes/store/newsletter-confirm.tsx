@@ -1,5 +1,6 @@
 import { data, Form, Link } from "react-router";
 import { z } from "zod";
+import { SpotIcon } from "~/components/spot-icon";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { cloudflareContext } from "~/lib/context.server";
@@ -33,6 +34,7 @@ export default function NewsletterConfirm({ loaderData, actionData }: Route.Comp
     <div className="container-page flex max-w-xl flex-col items-center gap-4 py-16 text-center">
       {actionData?.ok ? (
         <div role="status" className="flex flex-col items-center gap-4">
+          <SpotIcon name="check" />
           <h1 className="text-3xl font-medium">You're on the list</h1>
           <p className="text-muted-foreground">We will email you about new plants, restocks and care tips.</p>
           <Button asChild size="lg">
@@ -41,6 +43,7 @@ export default function NewsletterConfirm({ loaderData, actionData }: Route.Comp
         </div>
       ) : broken ? (
         <>
+          <SpotIcon name="broken-link" />
           <h1 className="text-3xl font-medium">That link doesn't work</h1>
           <p className="text-muted-foreground">
             It may be incomplete or out of date. Sign up again below and we will send a new one.
@@ -48,6 +51,7 @@ export default function NewsletterConfirm({ loaderData, actionData }: Route.Comp
         </>
       ) : (
         <>
+          <SpotIcon name="mail" />
           <h1 className="text-3xl font-medium">One more step</h1>
           <p className="text-muted-foreground">Confirm that you want to hear from us.</p>
           <Form method="post">

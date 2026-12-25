@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Form, Link, useRevalidator, useRouteLoaderData } from "react-router";
 import { z } from "zod";
 import { ORDER_DETAIL_COLUMNS, OrderDetails } from "~/components/account/order-details";
-import { Dew } from "~/components/store/dew";
+import { SpotIcon } from "~/components/spot-icon";
+import { OrderIcon } from "~/components/store/order-icon";
 import { ThankYou } from "~/components/store/thank-you";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
@@ -74,7 +75,11 @@ export default function OrderStatus({ loaderData }: Route.ComponentProps) {
           />
         ) : (
           <div className="max-w-prose">
-            {confirming && <Dew className="mb-4 h-14 w-15" />}
+            {confirming ? (
+              <SpotIcon name="clock" className="mb-4 animate-pulse" />
+            ) : (
+              <OrderIcon order={order} className="mb-4" />
+            )}
             <p className="text-muted-foreground">{name}</p>
             <h1 className="mt-1 text-3xl font-medium">{confirming ? "Confirming your payment" : stage.title}</h1>
             <p className="mt-3">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, redirect } from "react-router";
 import { z } from "zod";
-import { Dew } from "~/components/store/dew";
+import { SpotIcon, type SpotName } from "~/components/spot-icon";
 import { Button } from "~/components/ui/button";
 import { cloudflareContext } from "~/lib/context.server";
 import { formatMoney } from "~/lib/format";
@@ -80,6 +80,7 @@ export default function Pay({ loaderData }: Route.ComponentProps) {
   if (expired || !payment) {
     return (
       <Message
+        icon="clock"
         title="This order has expired"
         body="We held your plants for as long as we could, then released them. Your cart is still saved, so you can check out again."
       >
@@ -106,7 +107,7 @@ export default function Pay({ loaderData }: Route.ComponentProps) {
           body: `Order ${name}, ${formatMoney(totalCents)}. If nothing happens in a few seconds, tap the button.`,
         };
   return (
-    <Message title={copy.title} body={copy.body} busy={busy}>
+    <Message icon="card" title={copy.title} body={copy.body} busy={busy}>
       <form ref={formRef} method="post" action={payment.action}>
         {payment.fields.map(([field, value]) => (
           <input key={field} type="hidden" name={field} value={value} />
@@ -142,11 +143,13 @@ function alreadySent(token: string): boolean {
 }
 
 function Message({
+  icon,
   title,
   body,
   busy,
   children,
 }: {
+  icon: SpotName;
   title: string;
   body: string;
   busy?: boolean;
@@ -154,7 +157,7 @@ function Message({
 }) {
   return (
     <div className="container-page grid max-w-xl content-center gap-4 py-16">
-      {busy && <Dew className="h-14 w-15" />}
+      <SpotIcon name={icon} className={busy ? "animate-pulse" : undefined} />
       <h1 className="text-2xl font-medium">{title}</h1>
       <p className="text-muted-foreground">{body}</p>
       <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">{children}</div>

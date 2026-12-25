@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SelectField } from "~/components/admin/editor-fields";
 import { ImageUpload } from "~/components/admin/image-upload";
 import { type PickerItem, ProductPicker } from "~/components/admin/product-picker";
+import { DropdownOption } from "~/components/dropdown";
+import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -13,7 +14,6 @@ import {
 } from "~/components/ui/dropdown-menu";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { NativeSelectOption } from "~/components/ui/native-select";
 import { Textarea } from "~/components/ui/textarea";
 import {
   BLOCK_LABELS,
@@ -257,13 +257,13 @@ function Fields({ block, onChange, products, codes }: FieldsProps) {
       return (
         <>
           <SelectField label="Code" value={block.code} onChange={(code) => onChange({ ...block, code })}>
-            <NativeSelectOption value="">
+            <DropdownOption value="">
               {codes.length ? "Choose a code" : "Create a code under Discounts first"}
-            </NativeSelectOption>
+            </DropdownOption>
             {[...new Set([...codes, ...(block.code ? [block.code] : [])])].map((code) => (
-              <NativeSelectOption key={code} value={code}>
+              <DropdownOption key={code} value={code}>
                 {code}
-              </NativeSelectOption>
+              </DropdownOption>
             ))}
           </SelectField>
           {text("Note under the code", block.note, (value) => ({ ...block, note: value }), "Ends Sunday.")}

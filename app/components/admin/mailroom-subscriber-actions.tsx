@@ -1,9 +1,9 @@
-import { Ellipsis, Plus } from "lucide-react";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { useActionToast } from "~/components/admin/action-toast";
 import { ConfirmAction } from "~/components/admin/confirm-action";
 import { FormField } from "~/components/form-field";
+import { Ellipsis, Plus } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";

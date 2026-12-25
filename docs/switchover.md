@@ -18,21 +18,35 @@ Commands are typed in a terminal, inside the project folder. Run `npm install` t
    npm run db:push
    ```
 
-4. In the Supabase dashboard, under **Authentication**:
-   - **Site URL**: `https://www.botanicbites.co.za`
-   - **Redirect URLs**: `https://www.botanicbites.co.za/**` (add your test address too, see step 4)
-   - **Custom SMTP**: use Resend's SMTP details (set up in step 2), so sign-in emails come from your domain
-   - **Email templates**: copy in the ones from the `supabase/templates` folder
+4. Set up sign-in emails, once step 2 is done. The settings are in `supabase/config.jsonc` under `remotes` (change
+   `project_id` there if you use another project). This applies them, using the Resend key in `.env.production`, and
+   shows what will change before it does:
+
+   ```sh
+   RESEND_API_KEY="$(grep '^RESEND_API_KEY=' .env.production | cut -d= -f2-)" npx supabase config push
+   ```
 
 ## 2. Set up Resend (email)
 
+The free plan sends 100 emails a day and 3,000 a month. Order emails, sign-in codes and newsletters all count
+towards it, one for each person. A newsletter to more people than that goes out over several days and can use up
+the day's allowance, so move to **Pro** before sending to a long list. Shop emails that hit the limit wait and go
+out later; sign-in codes do not wait.
+
 1. Create an account at [resend.com](https://resend.com).
-2. Add `botanicbites.co.za` as a sending domain and add the DNS records Resend shows you. Wait until it says
-   **Verified**. Keep your existing mail records, so your inbox keeps working.
-3. Create an API key.
-4. Add a webhook pointing to `https://www.botanicbites.co.za/webhooks/resend` for the delivered, opened, clicked,
-   bounced and complained events, and copy its signing secret. It only receives events once the domain points at
-   the new shop. For open and click numbers in the mailroom, also turn on open and click tracking for the domain.
+2. Add `botanicbites.co.za` as a sending domain and add the DNS records Resend shows you where the domain's DNS
+   is managed (GoDaddy). Wait until it says **Verified**. Add the records as new ones: your inbox is with Zoho,
+   so leave its MX and SPF records as they are.
+3. Create an API key with **Sending access**. Put it in `.env.production` as `RESEND_API_KEY` (step 4 explains
+   the file), then check that an email arrives:
+
+   ```sh
+   npm run email:test -- you@example.com
+   ```
+
+4. Once the site is on your domain, add a webhook pointing to `https://www.botanicbites.co.za/webhooks/resend` for the delivered, opened, clicked,
+   bounced and complained events, and copy its signing secret into `.env.production` as `RESEND_WEBHOOK_SECRET`,
+   then deploy again. For open and click numbers in the mailroom, also turn on open and click tracking for the domain.
 
 The sender address is `EMAIL_FROM` in `cloudflare.config.ts`.
 
@@ -48,7 +62,7 @@ The sender address is `EMAIL_FROM` in `cloudflare.config.ts`.
 1. Create a Cloudflare account. The **Workers Paid** plan is recommended: building pages on the server and
    sending scheduled email can go over the free plan's processing-time limits.
 2. Sign in: `npx cf auth login`
-3. Copy `.dev.vars.example` to `.env.production` and fill in the live values:
+3. Copy `.dev.vars.example` to `.env.production` (if you do not have it from step 2) and fill in the live values:
 
    | Name                       | Where to find it                       |
    | -------------------------- | -------------------------------------- |
@@ -164,7 +178,9 @@ Choose a quiet time.
    ```
 
 4. In `cloudflare.config.ts`: set `SITE_URL` back to `https://www.botanicbites.co.za`, confirm `PAYFAST_MODE` is
-   `"live"`, and uncomment the `domains` line.
+   `"live"`, and uncomment the `domains` line. In `supabase/config.jsonc`, set
+   `site_url` and `additional_redirect_urls` under `remotes` to the same address, then run the command from step 1.4
+   again.
 5. Point the domain at Cloudflare (add it to your Cloudflare account and follow its DNS instructions, keeping
    your email records), then `npm run deploy`.
 6. Visit the site on your phone, place one more small order and check the email.

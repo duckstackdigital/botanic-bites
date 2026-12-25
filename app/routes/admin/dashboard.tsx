@@ -1,10 +1,10 @@
-import { ChevronRight, MessageCircle, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LowStock, lowStock } from "~/components/admin/dashboard-low-stock";
 import { PERIODS, Sales, type SalesStats, Section } from "~/components/admin/dashboard-sales";
 import { customerName, getOrderPrefix } from "~/components/admin/order-format";
 import { PageHeader } from "~/components/admin/page-header";
+import { ChevronRight, MessageCircle, TriangleAlert } from "~/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney, pluralise } from "~/lib/format";

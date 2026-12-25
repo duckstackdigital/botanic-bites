@@ -1,4 +1,3 @@
-import { Boxes } from "lucide-react";
 import { useCallback, useState } from "react";
 import { data, Link } from "react-router";
 import { z } from "zod";
@@ -180,7 +179,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
       <ListToolbar placeholder="Search products or SKUs" tabs={list.tabs} />
       {list.rows.length === 0 ? (
         <EmptyList
-          icon={Boxes}
+          icon="boxes"
           title={list.filtered ? "Nothing matches" : "No stock to count yet"}
           text={list.filtered ? "Try another search or tab." : "Add a product and its stock will show here."}
         >

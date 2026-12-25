@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { data, useFetcher } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Dropdown, DropdownOption } from "~/components/dropdown";
 import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import {
@@ -16,7 +17,6 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { useFormErrors } from "~/hooks/use-form-errors";
 import { getUser } from "~/lib/auth.server";
 import { addressSchema, optionalPhone } from "~/lib/checkout";
@@ -282,25 +282,25 @@ function AddressForm({ address, person, onDone, canCancel }: FormProps) {
         />
       </div>
       <div className="grid grid-cols-[1fr_7rem] gap-4">
-        <div className="grid content-start gap-1.5 *:data-[slot=native-select-wrapper]:w-full">
+        <div className="grid content-start gap-1.5">
           <Label htmlFor="address-province">Province</Label>
-          <NativeSelect
+          <Dropdown
             id="address-province"
             name="province"
             autoComplete="address-level1"
+            placeholder="Choose"
             required
             defaultValue={address?.province ?? ""}
             aria-invalid={Boolean(errors.province)}
             aria-describedby={errors.province ? "address-province-error" : undefined}
             className="w-full"
           >
-            <NativeSelectOption value="">Choose</NativeSelectOption>
             {PROVINCES.map((province) => (
-              <NativeSelectOption key={province} value={province}>
+              <DropdownOption key={province} value={province}>
                 {province}
-              </NativeSelectOption>
+              </DropdownOption>
             ))}
-          </NativeSelect>
+          </Dropdown>
           {errors.province && (
             <p id="address-province-error" role="alert" className="text-destructive text-sm">
               {errors.province}

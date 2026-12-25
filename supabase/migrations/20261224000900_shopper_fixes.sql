@@ -1,5 +1,7 @@
 -- Plants held by a cart's own unpaid order are still available to that cart. Without this, someone who cancels a
 -- payment is told that the last plant, which they are holding, has sold out.
+set search_path = public, extensions;
+
 drop function public.quote_items(jsonb, text, uuid, text, text);
 create function public.quote_items(
   p_items jsonb, p_discount_code text default null, p_shipping_method_id uuid default null,

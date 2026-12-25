@@ -28,7 +28,7 @@
   animation-timing-function: var(--ease-settle);
 }
 
-/* The trap from the logo: add to cart, empty cart, page not found. */
+/* The trap from the logo: add to cart. */
 .trap {
   --upper: -3deg;
   --lower: 3deg;
@@ -67,9 +67,6 @@
 .trap[data-state="miss"] .trap-fly {
   animation: trap-escape var(--motion-moment) var(--ease-settle) backwards;
 }
-.trap-twitch {
-  animation: trap-twitch var(--motion-fast) var(--ease-settle);
-}
 @keyframes trap-close {
   from {
     transform: rotate(var(--open-angle, -28deg));
@@ -92,63 +89,6 @@
     transform: translate(-7px, 7px) rotate(10deg);
   }
 }
-@keyframes trap-twitch {
-  40% {
-    transform: rotate(-3deg);
-  }
-}
-
-/* Sundew dew, for waits of a few seconds. */
-.dew-drop {
-  animation: dew-swell 1.4s ease-in-out infinite alternate both;
-}
-@keyframes dew-swell {
-  from {
-    opacity: 0.5;
-    transform: scale(0.55);
-  }
-}
-
-/* The pitcher on the thank-you page grows once, then lifts its lid. */
-.pitcher-tube {
-  transform-origin: 24px 63px;
-  animation: pitcher-grow 380ms var(--ease-settle) backwards;
-}
-.pitcher-lid {
-  transform-origin: 14px 22px;
-  animation: pitcher-open 260ms var(--ease-settle) 320ms backwards;
-}
-@keyframes pitcher-grow {
-  from {
-    opacity: 0;
-    transform: scale(0.7, 0.15);
-  }
-}
-@keyframes pitcher-open {
-  from {
-    transform: rotate(38deg) scale(0.8);
-  }
-}
-
-/* Home page: the hero photo settles and its card rises. */
-.hero-photo {
-  animation: hero-settle 1400ms var(--ease-settle) backwards;
-}
-.hero-rise {
-  animation: hero-rise var(--motion-moment) var(--ease-settle) backwards;
-}
-@keyframes hero-settle {
-  from {
-    transform: scale(1.07);
-  }
-}
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(1.25rem);
-  }
-}
-
 /* The fly comes in from the side, circles once and lands as the full stop. */
 .fly {
   animation: fly-land 1900ms var(--ease-settle) 500ms backwards;

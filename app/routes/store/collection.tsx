@@ -1,35 +1,27 @@
-import { useEffect, useRef } from "react";
-import { data, Form, Link, redirect, useRouteLoaderData, useSubmit } from "react-router";
+import { data, Link, redirect, useRouteLoaderData, useSearchParams } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import { CATALOG_COLUMNS, type CatalogCard } from "~/components/store/catalog.server";
 import { DraftBanner } from "~/components/store/draft-banner";
 import { isAllCollection } from "~/components/store/matching";
 import { publicImageUrl } from "~/components/store/media.server";
 import { StoreErrorBoundary } from "~/components/store/not-found-view";
 import { ProductGrid } from "~/components/store/product-card";
+import { searchPatterns } from "~/components/store/search-patterns";
+import { type Filters, ShopToolbar, SORTS } from "~/components/store/shop-toolbar";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
-import { pluralise } from "~/lib/format";
+import { parseMoney } from "~/lib/format";
 import { htmlToText } from "~/lib/sanitize";
 import { breadcrumbJsonLd, seo, truncate } from "~/lib/seo";
 import { type Db, must } from "~/lib/supabase.server";
-import { cn } from "~/lib/utils";
 import type { StoreLayoutData } from "~/routes/store/layout";
 import type { Route } from "./+types/collection";
 
 const PAGE_SIZE = 24;
-const SORTS = [
-  { value: "featured", label: "Featured" },
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price, low to high" },
-  { value: "price-desc", label: "Price, high to low" },
-] as const;
-type Sort = (typeof SORTS)[number]["value"];
+type Listing = Filters & { handle: string; page: number };
 
-type Listing = { handle: string; sort: Sort; inStock: boolean; page: number };
-
-async function listProducts(db: Db, { handle, sort, inStock, page }: Listing) {
+async function listProducts(db: Db, { handle, q, types, from: low, to: high, sort, page }: Listing) {
   const everything = isAllCollection(handle);
   // Inside a real collection "featured" means the order staff arranged by hand.
   const manual = sort === "featured" && !everything;
@@ -40,7 +32,13 @@ async function listProducts(db: Db, { handle, sort, inStock, page }: Listing) {
     .select(CATALOG_COLUMNS, { count: "exact" })
     .order("in_stock", { ascending: false });
   if (!everything) query = query.contains("collection_handles", [handle]);
-  if (inStock) query = query.eq("in_stock", true);
+  else if (types.length) query = query.overlaps("collection_handles", types);
+  // Chained filters are ANDed, so every word has to match.
+  for (const pattern of searchPatterns(q)) query = query.ilike("search_text", pattern);
+  const min = parseMoney(low);
+  const max = parseMoney(high);
+  if (min !== null) query = query.gte("price_min_cents", min);
+  if (max !== null) query = query.lte("price_min_cents", max);
   if (sort === "featured") query = query.order("is_featured", { ascending: false });
   if (sort === "price-asc" || sort === "price-desc") {
     query = query.order("price_min_cents", { ascending: sort === "price-asc" });
@@ -73,7 +71,20 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
   const { handle } = params;
   const sort = SORTS.find((option) => option.value === url.searchParams.get("sort"))?.value ?? "featured";
-  const inStock = url.searchParams.get("in_stock") === "1";
+  const read = (name: string) => (url.searchParams.get(name) ?? "").trim().slice(0, 100);
+  const filters: Filters = {
+    q: read("q"),
+    // A collection page is already about one plant, which shows as ticked.
+    types: isAllCollection(handle)
+      ? url.searchParams
+          .getAll("type")
+          .filter((type) => /^[a-z0-9-]+$/.test(type))
+          .slice(0, 20)
+      : [handle],
+    from: read("price_from"),
+    to: read("price_to"),
+    sort,
+  };
   const page = Math.max(1, Math.trunc(Number(url.searchParams.get("page"))) || 1);
 
   const [found, listing] = await Promise.all([
@@ -82,7 +93,7 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
       .select("handle, title, description_html, image_path, seo_title, seo_description, is_published")
       .eq("handle", handle)
       .maybeSingle(),
-    listProducts(db, { handle, sort, inStock, page }),
+    listProducts(db, { ...filters, handle, page }),
   ]);
   if (found.error) throw new Error(found.error.message);
   const collection = found.data;
@@ -101,8 +112,7 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
     title,
     descriptionHtml: collection?.description_html ?? "",
     draft: collection ? !collection.is_published : false,
-    sort,
-    inStock,
+    filters,
     page,
     ...listing,
     meta: {
@@ -136,71 +146,39 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 export const ErrorBoundary = StoreErrorBoundary;
 
 export default function Collection({ loaderData }: Route.ComponentProps) {
-  const { handle, title, descriptionHtml, draft, sort, inStock, page, products, total } = loaderData;
-  const submit = useSubmit();
-  const filters = useRef<HTMLFormElement>(null);
-  // Keeps the controls matching the address after back and forward, without remounting them and losing focus.
-  useEffect(() => {
-    const form = filters.current;
-    if (!form) return;
-    const select = form.querySelector("select");
-    const checkbox = form.querySelector<HTMLInputElement>("input[type=checkbox]");
-    if (select) select.value = sort;
-    if (checkbox) checkbox.checked = inStock;
-  }, [sort, inStock]);
+  const { handle, title, descriptionHtml, draft, filters, page, products, total } = loaderData;
+  const { q, types, from, to } = filters;
+  const collections = useRouteLoaderData<StoreLayoutData>("routes/store/layout")?.collections ?? [];
+  const [searchParams] = useSearchParams();
+  const filtered = Boolean(q || from || to || (isAllCollection(handle) && types.length));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => {
-    const query = new URLSearchParams();
-    if (sort !== "featured") query.set("sort", sort);
-    if (inStock) query.set("in_stock", "1");
+    const query = new URLSearchParams(searchParams);
     if (target > 1) query.set("page", String(target));
+    else query.delete("page");
     const text = query.toString();
     return `/collections/${handle}${text ? `?${text}` : ""}`;
   };
 
   return (
-    <div className="container-page py-6 lg:py-10">
+    <div className="container-page py-8 lg:py-14">
       {draft && <DraftBanner />}
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h1 className="text-3xl font-medium lg:text-4xl">{title}</h1>
-        <p role="status" className="text-muted-foreground">
-          {pluralise(total, "product")}
-        </p>
+      <div className="mb-6 text-center lg:mb-10">
+        <h1 className="text-3xl font-medium lg:text-4xl">{q ? "Search results" : title}</h1>
+        {descriptionHtml && !q && (
+          <div
+            className="rich-text text-muted-foreground mx-auto mt-3 max-w-prose"
+            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+          />
+        )}
       </div>
-      {descriptionHtml && (
-        <div
-          className="rich-text text-muted-foreground mt-3 max-w-prose"
-          dangerouslySetInnerHTML={{ __html: descriptionHtml }}
-        />
-      )}
-      <SiblingLinks current={handle} />
 
-      <Form
-        key={handle}
-        ref={filters}
-        method="get"
-        onChange={(event) => submit(event.currentTarget, { preventScrollReset: true })}
-        className="mt-2 mb-5 flex items-center justify-between gap-3"
-      >
-        <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" name="in_stock" value="1" defaultChecked={inStock} className="accent-brand size-5" />
-          In stock only
-        </label>
-        <div className="flex items-center gap-2">
-          <NativeSelect name="sort" defaultValue={sort} aria-label="Sort by">
-            {SORTS.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <noscript>
-            <Button type="submit" variant="outline">
-              Apply
-            </Button>
-          </noscript>
-        </div>
-      </Form>
+      <ShopToolbar
+        {...filters}
+        handle={handle}
+        typeOptions={collections.filter((collection) => !isAllCollection(collection.handle))}
+        total={total}
+      />
 
       <h2 className="sr-only">Products</h2>
 
@@ -209,17 +187,18 @@ export default function Collection({ loaderData }: Route.ComponentProps) {
       ) : (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>{inStock ? "Nothing in stock here right now" : "Nothing here yet"}</EmptyTitle>
+            <EmptyMedia>
+              <SpotIcon name="empty-box" />
+            </EmptyMedia>
+            <EmptyTitle>{filtered ? "Nothing matches" : "Nothing here yet"}</EmptyTitle>
             <EmptyDescription>
-              {inStock
-                ? "Show sold-out plants to ask for an email when they return."
-                : "Have a look at everything else in the shop."}
+              {filtered ? "Try a shorter word or clear a filter." : "Have a look at everything else in the shop."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild>
-              <Link to={inStock || page > 1 ? `/collections/${handle}` : "/collections/shop-all"}>
-                {inStock ? "Show sold-out plants" : page > 1 ? "Go to the first page" : "Shop all plants"}
+              <Link to={filtered || page > 1 ? `/collections/${handle}` : "/collections/shop-all"}>
+                {filtered ? "Clear filters" : page > 1 ? "Go to the first page" : "Shop all plants"}
               </Link>
             </Button>
           </EmptyContent>
@@ -256,47 +235,5 @@ export default function Collection({ loaderData }: Route.ComponentProps) {
         </nav>
       )}
     </div>
-  );
-}
-
-function SiblingLinks({ current }: { current: string }) {
-  const collections = useRouteLoaderData<StoreLayoutData>("routes/store/layout")?.collections ?? [];
-  const nav = useRef<HTMLElement>(null);
-
-  // On phones the current tab can sit off to the right, which looks like nothing is selected.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when another collection opens
-  useEffect(() => {
-    const active = nav.current?.querySelector<HTMLElement>("[aria-current]");
-    if (active) nav.current?.scrollTo({ left: active.offsetLeft - 16 });
-  }, [current]);
-
-  if (collections.length < 2) return null;
-  const links = [
-    { handle: "shop-all", title: "Shop all" },
-    ...collections.filter((collection) => !isAllCollection(collection.handle)),
-  ];
-  return (
-    <nav
-      ref={nav}
-      aria-label="Collections"
-      className="no-scrollbar relative -mx-4 mt-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
-    >
-      <ul className="flex w-max gap-5">
-        {links.map((collection) => (
-          <li key={collection.handle}>
-            <Link
-              to={`/collections/${collection.handle}`}
-              aria-current={collection.handle === current ? "page" : undefined}
-              className={cn(
-                "flex min-h-11 items-center border-b-2 whitespace-nowrap",
-                collection.handle === current ? "border-brand" : "text-muted-foreground border-transparent",
-              )}
-            >
-              {collection.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }

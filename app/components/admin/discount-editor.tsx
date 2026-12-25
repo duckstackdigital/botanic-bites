@@ -1,6 +1,7 @@
-import { Copy, Shuffle, Trash2 } from "lucide-react";
 import type { useFetcher } from "react-router";
+import { DropdownOption } from "~/components/dropdown";
 import { FormField } from "~/components/form-field";
+import { Copy, Shuffle, Trash2 } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { pluralise } from "~/lib/format";
 import { ConfirmAction } from "./confirm-action";
@@ -74,8 +75,8 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
               value={draft.automatic ? "automatic" : "code"}
               onChange={(value) => set("automatic", value === "automatic")}
             >
-              <option value="code">They type a code</option>
-              <option value="automatic">It applies by itself</option>
+              <DropdownOption value="code">They type a code</DropdownOption>
+              <DropdownOption value="automatic">It applies by itself</DropdownOption>
             </SelectField>
             {!draft.automatic && (
               <div className="flex items-start gap-2">
@@ -114,9 +115,9 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
                 set("value", "");
               }}
             >
-              <option value="percentage">Percentage off</option>
-              <option value="fixed">Amount off</option>
-              <option value="free_shipping">Free delivery</option>
+              <DropdownOption value="percentage">Percentage off</DropdownOption>
+              <DropdownOption value="fixed">Amount off</DropdownOption>
+              <DropdownOption value="free_shipping">Free delivery</DropdownOption>
             </SelectField>
             {draft.kind !== "free_shipping" && (
               <FormField
@@ -135,9 +136,9 @@ export function DiscountEditor({ id, draft: initial, uses, collections, products
               value={draft.appliesTo}
               onChange={(v) => set("appliesTo", v as DiscountDraft["appliesTo"])}
             >
-              <option value="all">Everything</option>
-              <option value="collections">Chosen collections</option>
-              <option value="products">Chosen products</option>
+              <DropdownOption value="all">Everything</DropdownOption>
+              <DropdownOption value="collections">Chosen collections</DropdownOption>
+              <DropdownOption value="products">Chosen products</DropdownOption>
             </SelectField>
             {draft.appliesTo === "collections" && (
               <ProductPicker

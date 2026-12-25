@@ -1,5 +1,5 @@
-import { Banknote, Check, PackageCheck, Truck } from "lucide-react";
 import { type FetcherWithComponents, Link } from "react-router";
+import { Banknote, Check, PackageCheck, Truck } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import type { OrderResult } from "~/lib/admin-orders.server";
 import type { Tables } from "~/lib/database.types";

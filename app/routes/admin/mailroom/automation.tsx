@@ -7,11 +7,11 @@ import { useUnsavedGuard } from "~/components/admin/editor-state";
 import { EmailPreview } from "~/components/admin/mailroom-preview";
 import { PageHeader } from "~/components/admin/page-header";
 import { SaveBar } from "~/components/admin/save-bar";
+import { Dropdown, DropdownOption } from "~/components/dropdown";
 import { FormField } from "~/components/form-field";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { MAX_SHORT, MAX_TEXT } from "~/lib/email/blocks";
 import { loadStore } from "~/lib/email/data.server";
@@ -237,7 +237,7 @@ function Editor(props: Route.ComponentProps["loaderData"]) {
               rows={6}
               maxLength={MAX_TEXT}
               error={errors?.body}
-              hint={`You can use ${props.variables.map((v) => `{{${v}}}`).join(" and ")}, **bold** and [links](https://…). Order details and buttons are added for you.`}
+              hint={`You can use ${props.variables.map((v) => `{{${v}}}, `).join("")}**bold** and [links](https://…). Order details and buttons are added for you.`}
               {...field("body")}
             />
           </Section>
@@ -256,11 +256,15 @@ function Editor(props: Route.ComponentProps["loaderData"]) {
                       aria-invalid={Boolean(errors?.delay)}
                       {...field("delay")}
                     />
-                    <NativeSelect aria-label="Unit of time" {...field("unit")}>
-                      <NativeSelectOption value="minutes">minutes</NativeSelectOption>
-                      <NativeSelectOption value="hours">hours</NativeSelectOption>
-                      <NativeSelectOption value="days">days</NativeSelectOption>
-                    </NativeSelect>
+                    <Dropdown
+                      aria-label="Unit of time"
+                      value={form.unit}
+                      onValueChange={(unit) => setForm((previous) => ({ ...previous, unit }))}
+                    >
+                      <DropdownOption value="minutes">minutes</DropdownOption>
+                      <DropdownOption value="hours">hours</DropdownOption>
+                      <DropdownOption value="days">days</DropdownOption>
+                    </Dropdown>
                   </div>
                   {errors?.delay && (
                     <p role="alert" className="text-destructive text-sm">
@@ -275,11 +279,11 @@ function Editor(props: Route.ComponentProps["loaderData"]) {
                   value={form.discountCode}
                   onChange={(discountCode) => setForm((previous) => ({ ...previous, discountCode }))}
                 >
-                  <NativeSelectOption value="">No code</NativeSelectOption>
+                  <DropdownOption value="">No code</DropdownOption>
                   {[...new Set([...props.codes, ...(form.discountCode ? [form.discountCode] : [])])].map((code) => (
-                    <NativeSelectOption key={code} value={code}>
+                    <DropdownOption key={code} value={code}>
                       {code}
-                    </NativeSelectOption>
+                    </DropdownOption>
                   ))}
                 </SelectField>
               )}

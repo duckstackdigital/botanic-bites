@@ -1,12 +1,12 @@
-import { ArrowDown, ArrowUp, Pencil, Plus, Truck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useFetcher } from "react-router";
+import { Dropdown, DropdownOption } from "~/components/dropdown";
 import { FormField } from "~/components/form-field";
+import { ArrowDown, ArrowUp, Pencil, Plus } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "~/components/ui/sheet";
 import { Switch } from "~/components/ui/switch";
 import { PROVINCES } from "~/lib/constants";
@@ -49,12 +49,12 @@ function MethodForm({ method, onDone }: { method: ShippingMethod | null; onDone:
         defaultValue={method?.description}
         hint="Shown under the name at checkout."
       />
-      <div className="grid gap-1.5 [&_[data-slot=native-select-wrapper]]:w-full">
+      <div className="grid gap-1.5">
         <Label htmlFor={kindId}>Type</Label>
-        <NativeSelect id={kindId} name="kind" defaultValue={method?.kind ?? "delivery"} className="w-full">
-          <NativeSelectOption value="delivery">Delivery</NativeSelectOption>
-          <NativeSelectOption value="pickup">Pickup</NativeSelectOption>
-        </NativeSelect>
+        <Dropdown id={kindId} name="kind" defaultValue={method?.kind ?? "delivery"} className="w-full">
+          <DropdownOption value="delivery">Delivery</DropdownOption>
+          <DropdownOption value="pickup">Pickup</DropdownOption>
+        </Dropdown>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <FormField
@@ -123,7 +123,7 @@ export function ShippingMethods({ methods, readOnly }: { methods: ShippingMethod
       </div>
 
       {methods.length === 0 ? (
-        <EmptyList icon={Truck} title="No shipping methods" text="Customers cannot check out until you add one." />
+        <EmptyList icon="truck" title="No shipping methods" text="Customers cannot check out until you add one." />
       ) : (
         <ul className="bg-card divide-y rounded-lg border">
           {methods.map((method, index) => (

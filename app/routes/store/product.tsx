@@ -180,11 +180,7 @@ function ProductView({ product, draft, collection, guide, related }: Route.Compo
                 <PlantName title={product.title} />
               </h1>
               <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-2xl tabular-nums">
-                <OnChange
-                  value={variant.price_cents}
-                  effect="fade-in-0 duration-150"
-                  className={cn("font-bold", compareAt && "text-highlight")}
-                >
+                <OnChange value={variant.price_cents} effect="fade-in-0 duration-150" className="font-bold">
                   {formatMoney(variant.price_cents)}
                 </OnChange>
                 {compareAt && (

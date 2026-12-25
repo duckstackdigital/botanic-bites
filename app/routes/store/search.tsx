@@ -1,8 +1,10 @@
 import { Link } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import { CATALOG_COLUMNS, type CatalogCard } from "~/components/store/catalog.server";
 import { CollectionLinks } from "~/components/store/collection-links";
 import { ProductGrid } from "~/components/store/product-card";
 import { SearchForm } from "~/components/store/search-form";
+import { searchPatterns } from "~/components/store/search-patterns";
 import { sessionContext } from "~/lib/context.server";
 import { pluralise } from "~/lib/format";
 import { seo } from "~/lib/seo";
@@ -10,21 +12,6 @@ import { type Db, must } from "~/lib/supabase.server";
 import type { Route } from "./+types/search";
 
 const LIMIT = 48;
-
-/** One LIKE pattern per word. "*" is dropped because the API reads it as a wildcard. */
-function searchPatterns(query: string): string[] {
-  return (
-    query
-      .toLowerCase()
-      // The search column has no apostrophes either, so "judith's" and "judiths" find the same plant.
-      .replace(/['‘’]/g, "")
-      .replace(/\*/g, " ")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 8)
-      .map((word) => `%${word.replace(/[\\%_]/g, "\\$&")}%`)
-  );
-}
 
 type HelpPage = { kind: string; handle: string; title: string };
 
@@ -117,6 +104,7 @@ export default function Search({ loaderData }: Route.ComponentProps) {
       )}
       {!found && (
         <section className="mt-8 max-w-md">
+          <SpotIcon name="no-results" className="mb-6" />
           <h2 className="mb-2 text-lg font-medium">Browse by type</h2>
           <CollectionLinks />
         </section>

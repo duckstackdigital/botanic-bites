@@ -1,4 +1,5 @@
 import { Link, useRouteLoaderData } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import { allCards, publishedCollections, showcase, toTiles } from "~/components/store/catalog.server";
 import { CareRules } from "~/components/store/home/care-rules";
 import { Hero } from "~/components/store/home/hero";
@@ -6,10 +7,9 @@ import { InStock } from "~/components/store/home/in-stock";
 import { ShopByPlant } from "~/components/store/home/shop-by-plant";
 import { isAllCollection } from "~/components/store/matching";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { deliveryNote } from "~/lib/delivery";
-import { formatMoney } from "~/lib/format";
 import { seo } from "~/lib/seo";
 import type { StoreLayoutData } from "~/routes/store/layout";
 import type { Route } from "./+types/home";
@@ -24,7 +24,6 @@ export async function loader({ context }: Route.LoaderArgs) {
   return {
     inStock: plants.slice(0, SHOWCASE_SIZE),
     inStockTotal: products.filter((product) => product.in_stock).length,
-    plantsFromCents: plants.length ? Math.min(...plants.map((plant) => plant.price_min_cents)) : null,
     collections: tiles.filter((tile) => tile.count > 0 && !isAllCollection(tile.handle)),
   };
 }
@@ -40,7 +39,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { inStock, inStockTotal, plantsFromCents, collections } = loaderData;
+  const { inStock, inStockTotal, collections } = loaderData;
   const layout = useRouteLoaderData<StoreLayoutData>("routes/store/layout");
   if (!layout) return null;
   const { settings, delivery } = layout;
@@ -50,12 +49,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         heading={settings.hero_heading}
         text={settings.hero_text}
         imagePath={settings.hero_image_path}
-        priceNote={[plantsFromCents !== null && `Plants from ${formatMoney(plantsFromCents)}.`, deliveryNote(delivery)]
-          .filter(Boolean)
-          .join(" ")}
+        deliveryNote={deliveryNote(delivery)}
       />
-      {collections.length > 0 && <ShopByPlant collections={collections} />}
       {inStock.length > 0 ? <InStock products={inStock} total={inStockTotal} /> : <NothingInStock />}
+      {collections.length > 0 && <ShopByPlant collections={collections} />}
       <CareRules />
     </>
   );
@@ -63,9 +60,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 function NothingInStock() {
   return (
-    <div className="container-page mt-16">
+    <div className="container-page mt-8 mb-14 lg:mb-20">
       <Empty className="border">
         <EmptyHeader>
+          <EmptyMedia>
+            <SpotIcon name="clock" />
+          </EmptyMedia>
           <EmptyTitle>New plants are on the way</EmptyTitle>
           <EmptyDescription>Sign up below and we will email you when they are ready.</EmptyDescription>
         </EmptyHeader>

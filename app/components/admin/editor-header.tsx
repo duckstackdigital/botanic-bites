@@ -1,5 +1,5 @@
-import { ExternalLink } from "lucide-react";
 import { Link } from "react-router";
+import { ExternalLink } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 
 /** The line under an editor's title: its status and the way to see it in the shop. */

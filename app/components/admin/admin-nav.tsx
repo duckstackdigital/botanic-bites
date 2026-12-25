@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
 import {
   Boxes,
   Ellipsis,
@@ -13,12 +15,10 @@ import {
   Percent,
   Send,
   Settings,
-  Sprout,
+  Tag,
   Users,
   Workflow,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
+} from "~/components/icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet";
 import {
   Sidebar,
@@ -41,7 +41,7 @@ type Item = { to: string; label: string; icon: LucideIcon; count?: keyof NavCoun
 
 const HOME: Item = { to: "/admin", label: "Home", icon: House, exact: true };
 const ORDERS: Item = { to: "/admin/orders", label: "Orders", icon: Package, count: "orders" };
-const PRODUCTS: Item = { to: "/admin/products", label: "Products", icon: Sprout };
+const PRODUCTS: Item = { to: "/admin/products", label: "Products", icon: Tag };
 const STOCK: Item = { to: "/admin/inventory", label: "Stock", icon: Boxes };
 const CAMPAIGNS: Item = { to: "/admin/mailroom", label: "Campaigns", icon: Mail };
 
@@ -110,7 +110,7 @@ export function AdminSidebar({ counts }: { counts: NavCounts }) {
                       <SidebarMenuItem key={item.to}>
                         <SidebarMenuButton asChild isActive={active} className="h-9">
                           <Link to={item.to} prefetch="intent" aria-current={active ? "page" : undefined}>
-                            <item.icon aria-hidden />
+                            <item.icon className="text-brand" aria-hidden />
                             <span>{item.label}</span>
                           </Link>
                         </SidebarMenuButton>
@@ -183,7 +183,7 @@ export function AdminTabBar({ counts }: { counts: NavCounts }) {
               className={tabClass(tabActive(item))}
               aria-current={tabActive(item) ? "page" : undefined}
             >
-              <item.icon className="size-5" aria-hidden />
+              <item.icon className="text-brand size-5" aria-hidden />
               {item.label}
               {item.count && <Count value={counts[item.count]} label="to pack" />}
             </Link>

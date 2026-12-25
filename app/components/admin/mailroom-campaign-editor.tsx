@@ -1,4 +1,3 @@
-import { Copy, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { ConfirmAction } from "~/components/admin/confirm-action";
@@ -9,10 +8,11 @@ import { EmailPreview } from "~/components/admin/mailroom-preview";
 import { SendSheet } from "~/components/admin/mailroom-send-sheet";
 import type { PickerItem } from "~/components/admin/product-picker";
 import { SaveBar } from "~/components/admin/save-bar";
+import { DropdownOption } from "~/components/dropdown";
+import { Copy, Trash2 } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { NativeSelectOption } from "~/components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { type Audience, type CampaignDraft, draftProblems } from "~/lib/email/blocks";
 import { pluralise } from "~/lib/format";
@@ -158,10 +158,10 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
               value={draft.audience.type}
               onChange={(value) => audience(value as Audience["type"])}
             >
-              <NativeSelectOption value="all">All subscribers</NativeSelectOption>
-              <NativeSelectOption value="customers">Subscribers who have ordered</NativeSelectOption>
-              <NativeSelectOption value="never_ordered">Subscribers who have not ordered</NativeSelectOption>
-              <NativeSelectOption value="tag">Subscribers with a tag</NativeSelectOption>
+              <DropdownOption value="all">All subscribers</DropdownOption>
+              <DropdownOption value="customers">Subscribers who have ordered</DropdownOption>
+              <DropdownOption value="never_ordered">Subscribers who have not ordered</DropdownOption>
+              <DropdownOption value="tag">Subscribers with a tag</DropdownOption>
             </SelectField>
             {draft.audience.type === "tag" && (
               <SelectField
@@ -169,11 +169,11 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
                 value={draft.audience.tag}
                 onChange={(tag) => set({ audience: { type: "tag", tag } })}
               >
-                <NativeSelectOption value="">{tags.length ? "Choose a tag" : "No tags yet"}</NativeSelectOption>
+                <DropdownOption value="">{tags.length ? "Choose a tag" : "No tags yet"}</DropdownOption>
                 {[...new Set([...tags, ...(draft.audience.tag ? [draft.audience.tag] : [])])].map((tag) => (
-                  <NativeSelectOption key={tag} value={tag}>
+                  <DropdownOption key={tag} value={tag}>
                     {tag}
-                  </NativeSelectOption>
+                  </DropdownOption>
                 ))}
               </SelectField>
             )}

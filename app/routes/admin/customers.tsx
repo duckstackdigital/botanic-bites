@@ -1,4 +1,3 @@
-import { Users } from "lucide-react";
 import { DataList } from "~/components/admin/data-list";
 import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
@@ -101,7 +100,7 @@ export default function Customers({ loaderData }: Route.ComponentProps) {
         ]}
         empty={
           <EmptyList
-            icon={Users}
+            icon="users"
             title="No customers here"
             text={
               search

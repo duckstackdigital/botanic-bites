@@ -1,7 +1,7 @@
 import { useId } from "react";
+import { Dropdown } from "~/components/dropdown";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
-import { NativeSelect } from "~/components/ui/native-select";
 import { Switch } from "~/components/ui/switch";
 
 /** One titled group of fields in an editor. */
@@ -44,7 +44,7 @@ export function CheckboxField({ label, checked, onChange }: Omit<ToggleProps, "h
   );
 }
 
-type SelectProps = Omit<React.ComponentProps<typeof NativeSelect>, "onChange"> & {
+type SelectProps = Omit<React.ComponentProps<typeof Dropdown>, "onChange" | "onValueChange"> & {
   label: string;
   onChange: (value: string) => void;
 };
@@ -52,11 +52,11 @@ type SelectProps = Omit<React.ComponentProps<typeof NativeSelect>, "onChange"> &
 export function SelectField({ label, onChange, children, ...props }: SelectProps) {
   const id = useId();
   return (
-    <div className="grid content-start gap-1.5 [&_[data-slot=native-select-wrapper]]:w-full">
+    <div className="grid content-start gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <NativeSelect id={id} {...props} onChange={(event) => onChange(event.target.value)} className="w-full">
+      <Dropdown id={id} {...props} onValueChange={onChange} className="w-full">
         {children}
-      </NativeSelect>
+      </Dropdown>
     </div>
   );
 }

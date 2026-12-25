@@ -1,5 +1,5 @@
-import { ImagePlus, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { ImagePlus, Trash2 } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";

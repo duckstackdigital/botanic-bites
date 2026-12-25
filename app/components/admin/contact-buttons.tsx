@@ -1,4 +1,4 @@
-import { MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Phone } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 
 /** 082 123 4567 -> 27821234567, the form wa.me needs. */

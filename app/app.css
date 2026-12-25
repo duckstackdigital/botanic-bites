@@ -55,7 +55,6 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --shadow-card: var(--card-shadow);
-  --shadow-cast: var(--card-shadow-cast);
 }
 
 @layer base {

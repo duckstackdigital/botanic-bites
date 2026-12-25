@@ -1,66 +1,65 @@
 import { Link } from "react-router";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
 import { Fly } from "./fly";
 
 type Props = {
   heading: string;
   text: string;
   imagePath: string | null;
-  /** What it costs, in a sentence: "Plants from R180. R130 by courier, or collect for free." */
-  priceNote: string;
+  /** How plants get to you, in a sentence: "R130 by courier, or collect for free." */
+  deliveryNote: string | null;
 };
 
-/** A photo across the whole page with the words on a card. On phones the card overlaps the foot of the photo. */
-export function Hero({ heading, text, imagePath, priceNote }: Props) {
+/** Words on the page, the photo in its own frame beside them. On phones the photo comes first. */
+export function Hero({ heading, text, imagePath, deliveryNote }: Props) {
   return (
-    <section className="relative isolate overflow-x-clip">
-      <div className="bg-primary h-[92vw] max-h-[36rem] overflow-hidden lg:absolute lg:inset-0 lg:-z-10 lg:h-auto lg:max-h-none">
-        <HeroPhoto imagePath={imagePath} />
-      </div>
-      <div className="container-page relative -mt-12 sm:-mt-24 lg:mt-0 lg:flex lg:min-h-[min(50rem,calc(100svh-8rem))] lg:items-center lg:py-14">
-        <div className="hero-rise bg-card text-card-foreground shadow-card lg:shadow-cast rounded-2xl p-6 sm:p-10 lg:w-[27rem] xl:w-[32rem] xl:p-12">
-          <h1 className="max-w-[6em] text-4xl leading-tight font-medium text-wrap sm:text-5xl xl:text-6xl">
-            {heading}
-            <Fly className="ml-[0.08em] inline-block size-[0.38em] align-baseline" />
-          </h1>
-          {text && <p className="mt-4 text-lg leading-relaxed xl:mt-5 xl:text-xl">{text}</p>}
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row xl:mt-8">
-            <Button asChild size="lg" className="h-13 sm:flex-1">
-              <Link to="/collections/shop-all" prefetch="intent">
-                Shop all plants
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-13 sm:flex-1">
-              <a href="#shop-by-plant">Browse by plant</a>
-            </Button>
-          </div>
-          {priceNote && <p className="text-muted-foreground mt-6 border-t pt-4 text-pretty">{priceNote}</p>}
+    <section className="container-page grid gap-8 py-4 sm:py-6 lg:min-h-[min(44rem,calc(100svh-3.5rem))] lg:grid-cols-[5fr_6fr] lg:gap-16 lg:py-10">
+      <div className="order-2 flex flex-col justify-center lg:order-1">
+        <Heading heading={heading} className="text-4xl sm:text-5xl xl:text-6xl" />
+        {text && <p className="text-muted-foreground mt-5 max-w-md text-lg leading-relaxed">{text}</p>}
+        <div className="mt-8 flex flex-col items-center gap-2 sm:flex-row sm:gap-6">
+          <Button asChild size="lg" className="h-13 w-full px-8 sm:w-auto">
+            <Link to="/collections/shop-all" prefetch="intent">
+              Shop all plants
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="link" className="px-0">
+            <a href="#shop-by-plant">Browse by plant</a>
+          </Button>
         </div>
+        {deliveryNote && <p className="text-muted-foreground mt-8 border-t pt-5">{deliveryNote}</p>}
+      </div>
+      <div className="relative order-1 aspect-[4/3] overflow-hidden rounded-2xl lg:order-2 lg:aspect-auto">
+        <Photo imagePath={imagePath} className="absolute inset-0 object-[50%_54%] lg:object-[76%_50%]" />
       </div>
     </section>
   );
 }
 
-/** A photo uploaded in the admin wins. Ours has a wide version, with room for the card beside the plant. */
-function HeroPhoto({ imagePath }: { imagePath: string | null }) {
+function Heading({ heading, className }: { heading: string; className: string }) {
+  return (
+    // The text size classes carry their own line height, so ours has to come after them.
+    <h1 className={cn("max-w-[9em] font-medium", className, "leading-tight")}>
+      {heading}
+      <Fly className="ml-[0.08em] inline-block size-[0.38em] align-baseline" />
+    </h1>
+  );
+}
+
+/** A photo uploaded in the admin wins. Ours has a wide version for large screens. */
+function Photo({ imagePath, className }: { imagePath: string | null; className: string }) {
+  const classes = cn("size-full object-cover", className);
   if (imagePath) {
-    return (
-      <StoredImage
-        path={imagePath}
-        alt=""
-        sizes="100vw"
-        priority
-        className="hero-photo size-full object-cover outline-0"
-      />
-    );
+    return <StoredImage path={imagePath} alt="" sizes="(min-width: 64rem) 55vw, 100vw" priority className={classes} />;
   }
   return (
     <picture>
       <source
         media="(min-width: 64rem)"
         srcSet="/brand/hero-wide-sm.webp 1600w, /brand/hero-wide.webp 2892w"
-        sizes="max(100vw, 90rem)"
+        sizes="100rem"
       />
       <img
         src="/brand/hero.webp"
@@ -70,7 +69,7 @@ function HeroPhoto({ imagePath }: { imagePath: string | null }) {
         width={1792}
         height={2400}
         fetchPriority="high"
-        className="hero-photo size-full object-cover object-[50%_60%] lg:object-[47%_50%]"
+        className={classes}
       />
     </picture>
   );

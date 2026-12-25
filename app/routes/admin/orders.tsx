@@ -1,4 +1,3 @@
-import { PackageOpen } from "lucide-react";
 import { DataList } from "~/components/admin/data-list";
 import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
@@ -130,7 +129,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
           },
           { header: "Total", phone: "end", align: "right", cell: (order) => formatMoney(order.total_cents) },
         ]}
-        empty={<EmptyList icon={PackageOpen} title="No orders here" text={emptyText} />}
+        empty={<EmptyList icon="empty-box" title="No orders here" text={emptyText} />}
       />
       <Pager page={page} pageSize={PAGE_SIZE} total={total} />
     </>

@@ -1,4 +1,3 @@
-import { Download } from "lucide-react";
 import Papa from "papaparse";
 import { data, useSearchParams } from "react-router";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { MailStatus } from "~/components/admin/mailroom-parts";
 import { AddSubscriber, SubscriberMenu, type SubscriberResult } from "~/components/admin/mailroom-subscriber-actions";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
+import { Download } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { formatDate } from "~/lib/format";
@@ -206,9 +206,10 @@ export default function Subscribers({ loaderData }: Route.ComponentProps) {
         ]}
         empty={
           search ? (
-            <EmptyList title="Nobody matches" text="Check the spelling, or look in another tab." />
+            <EmptyList icon="users" title="Nobody matches" text="Check the spelling, or look in another tab." />
           ) : (
             <EmptyList
+              icon="users"
               title="Nobody here yet"
               text="People appear here when they sign up in the shop. You can also add someone who asked you to."
             />

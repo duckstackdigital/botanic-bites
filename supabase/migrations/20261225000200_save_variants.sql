@@ -1,6 +1,8 @@
 -- Saves all variants of a product in one step, so a refused save changes nothing. Option values and SKUs are unique,
 -- which means variants can only trade them ("Small" becomes "Large" and "Large" becomes "XL") when they are saved together.
 -- Runs with the rights of the signed-in staff member. Stock is null where it stays as it is.
+set search_path = public, extensions;
+
 create function public.save_variants(p_product_id uuid, p_variants jsonb) returns void
 language plpgsql security invoker set search_path = '' as $$
 declare

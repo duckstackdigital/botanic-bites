@@ -1,6 +1,6 @@
-import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { FormField } from "~/components/form-field";
+import { Plus, Trash2 } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import type { VariantDraft } from "~/lib/products.server";
 import { CheckboxField } from "./editor-fields";

@@ -10,7 +10,17 @@ export type OutgoingEmail = {
   unsubscribeUrl?: string;
 };
 
-export const BATCH_SIZE = 100;
+// Resend takes up to 100, but the free plan allows 100 a day: a smaller batch still fits after some order emails.
+export const BATCH_SIZE = 50;
+
+/** The plan's daily or monthly allowance is used up. The email is fine and only has to wait. */
+export class QuotaError extends Error {}
+
+/** When to try again: in an hour (the plan may have been upgraded), or at midnight UTC when the day's allowance resets. */
+export function quotaRetryAt(now = new Date()): Date {
+  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return new Date(Math.min(now.getTime() + 60 * 60_000, midnight));
+}
 
 const isLogOnly = (env: Env) => !env.RESEND_API_KEY || env.RESEND_API_KEY === "log";
 
@@ -50,6 +60,9 @@ async function post<T>(env: Env, path: string, body: unknown, idempotencyKey: st
     });
     if (response.ok) return (await response.json()) as T;
     const detail = await response.text();
+    if (response.status === 429 && /(daily|monthly)_quota_exceeded/.test(detail)) {
+      throw new QuotaError(`Resend ${response.status}: ${detail.slice(0, 300)}`);
+    }
     // Resend limits requests per second, so wait once before giving up.
     if (response.status === 429 && attempt === 0) {
       const seconds = Number(response.headers.get("retry-after")) || 1;

@@ -6,7 +6,7 @@ import { SectionHeading } from "./section-heading";
 
 export function InStock({ products, total }: { products: CatalogCard[]; total: number }) {
   return (
-    <section className="container-page py-14 lg:py-20">
+    <section className="container-page pt-8 pb-14 lg:pt-10 lg:pb-20">
       <div className="border-t pt-14 lg:pt-20">
         <SectionHeading
           title="In stock now"

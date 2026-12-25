@@ -1,4 +1,3 @@
-import { Plus, Sprout } from "lucide-react";
 import { useEffect, useState } from "react";
 import { data, Link, useFetcher, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -9,6 +8,7 @@ import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
 import { type BulkStatus, ProductList, type ProductRow } from "~/components/admin/product-list";
+import { Plus } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
 import { pluralise } from "~/lib/format";
@@ -137,7 +137,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
       <ListToolbar placeholder="Search products or SKUs" tabs={tabs} />
       {rows.length === 0 ? (
         <EmptyList
-          icon={Sprout}
+          icon="tag"
           title={filtered ? "No products match" : "No products yet"}
           text={
             filtered ? "Try another search or tab." : "Add your first plant. A photo, name, price and stock are enough."

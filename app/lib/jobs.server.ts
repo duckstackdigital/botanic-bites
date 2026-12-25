@@ -15,7 +15,14 @@ export async function runScheduledJobs(env: Env): Promise<void> {
     () => rpc("start_due_campaigns"),
   ]);
   // After the jobs above, so anything they queued goes out in the same run.
-  await runAll([() => flushOutbox(env), () => sendCampaignBatches(env)]);
+  // Order emails go first, and campaigns hold back while those are waiting for more Resend quota.
+  let quotaReached = false;
+  await runAll([
+    async () => {
+      ({ quotaReached } = await flushOutbox(env));
+    },
+  ]);
+  if (!quotaReached) await runAll([() => sendCampaignBatches(env)]);
 }
 
 async function runAll(jobs: (() => Promise<unknown>)[]): Promise<void> {

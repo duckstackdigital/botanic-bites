@@ -1,5 +1,5 @@
-import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
+import { ArrowRight } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { formatMoney, pluralise } from "~/lib/format";
 import type { CollectionTileData } from "./catalog.server";

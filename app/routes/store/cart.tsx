@@ -1,14 +1,14 @@
-import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { data, Link, useFetcher, useRouteLoaderData, useSubmit } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { isPartlyDiscounted } from "~/components/checkout/quote-lines";
 import { Totals } from "~/components/checkout/totals";
+import { X } from "~/components/icons";
+import { SpotIcon } from "~/components/spot-icon";
 import { OnChange } from "~/components/store/on-change";
 import { PlantName, plantNameText } from "~/components/store/plant-name";
 import { QuantityStepper } from "~/components/store/quantity-stepper";
-import { TwoTouchTrap } from "~/components/store/two-touch-trap";
 import { StoredImage } from "~/components/stored-image";
 import { SubmitButton } from "~/components/submit-button";
 import { Alert, AlertDescription } from "~/components/ui/alert";
@@ -268,7 +268,7 @@ function EmptyCart({ titleRef }: { titleRef: React.Ref<HTMLHeadingElement> }) {
       <Empty>
         <EmptyHeader>
           <EmptyMedia>
-            <TwoTouchTrap />
+            <SpotIcon name="cart" />
           </EmptyMedia>
           <EmptyTitle>
             <h1 ref={titleRef} tabIndex={-1} className="outline-none">

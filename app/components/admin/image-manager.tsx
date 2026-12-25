@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, Camera, ImagePlus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, Trash2 } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";

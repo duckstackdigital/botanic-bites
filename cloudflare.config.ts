@@ -18,10 +18,12 @@ export default defineConfig(({ mode }) => {
       triggers: [triggers.scheduled({ schedule: "* * * * *" })],
 
       env: {
-        SITE_URL: bindings.text(isDev ? "http://localhost:5173" : "https://www.botanicbites.co.za"),
+        // Test deploy address. Set back to "https://www.botanicbites.co.za" at switchover.
+        SITE_URL: bindings.text(isDev ? "http://localhost:5173" : "https://botanic-bites.duckstackweb.workers.dev"),
         EMAIL_FROM: bindings.text("Botanic Bites <hello@botanicbites.co.za>"),
         // "live" takes real money. "sandbox" uses Payfast's test site.
-        PAYFAST_MODE: bindings.text((isDev ? "sandbox" : "live") as string),
+        // Test deploy: no real money. Set back to (isDev ? "sandbox" : "live") at switchover.
+        PAYFAST_MODE: bindings.text("sandbox" as string),
         // Set to "on" once Image Transformations is enabled for the zone in the Cloudflare dashboard.
         IMAGE_TRANSFORMS: bindings.text("off" as string),
 

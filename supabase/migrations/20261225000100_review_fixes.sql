@@ -1,5 +1,7 @@
 -- A typed code that fits nothing in the cart no longer switches off the automatic discount: like every other code that
 -- can't be used, it is reported and the best automatic discount still applies.
+set search_path = public, extensions;
+
 create or replace function public.quote_items(
   p_items jsonb, p_discount_code text default null, p_shipping_method_id uuid default null,
   p_email text default null, p_province text default null, p_held_order_id uuid default null

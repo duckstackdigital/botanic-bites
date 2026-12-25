@@ -1,10 +1,10 @@
 import * as React from "react"
 import { cn } from "cn"
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  MoreHorizontalIcon,
-} from "lucide-react"
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  MoreHorizontal as MoreHorizontalIcon,
+} from "~/components/icons"
 
 import { buttonVariants, type Button } from "~/components/ui/button"
 

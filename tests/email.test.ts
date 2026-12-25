@@ -145,7 +145,7 @@ describe("automation emails", () => {
     });
     const { html, text } = renderEmail(model, { siteUrl, store, unsubscribeUrl: `${siteUrl}/unsubscribe?token=abc` });
     expect(html.startsWith("<!DOCTYPE html")).toBe(true);
-    expect(html).toContain(`${siteUrl}/brand/logo.png`);
+    expect(html).toContain(`${siteUrl}/brand/logo-email.png`);
     expect(html).toContain("unsubscribe?token=abc");
     expect(text).toContain("Hello, Thandi.");
     expect(text).toContain("Unsubscribe:");

@@ -34,7 +34,7 @@ Supabase (Postgres, Auth, Storage), shadcn/ui on Tailwind 4, Payfast for payment
 - Mobile first: write the phone layout, then add `sm:` / `lg:`. Check at 375px. Touch targets are at least 44px on phones.
 - Only theme colours (`bg-primary`, `text-muted-foreground`, `text-highlight`...). No hex values or Tailwind palette colours in components.
 - Use shadcn/ui components before writing new ones, and `StoredImage`, `FormField`, `SubmitButton`, `ProductCard` where they fit.
-- `highlight` (pitcher purple) is only for sale prices and offers.
+- `highlight` (sale red) is only for sale badges, discounts and offers. Prices stay in the text colour.
 - Copy is plain, specific and in sentence case. Buttons say what they do ("Save product"), and the toast repeats it ("Product saved").
 - Small files, typed props, no `any`. Comments explain why, not what.
 

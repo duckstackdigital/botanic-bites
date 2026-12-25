@@ -23,6 +23,7 @@ export default [
     route("login", "routes/account/login.tsx"),
     route("register", "routes/account/register.tsx"),
     route("forgot-password", "routes/account/forgot-password.tsx"),
+    route("admin-invite", "routes/account/admin-invite.tsx"),
     layout("routes/account/layout.tsx", [
       route("account", "routes/account/overview.tsx"),
       route("account/orders/:number", "routes/account/order.tsx"),

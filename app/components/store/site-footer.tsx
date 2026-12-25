@@ -20,7 +20,7 @@ type Props = {
 export function SiteFooter({ settings, collections, delivery }: Props) {
   const social = Object.entries(settings.social_links).filter(([, url]) => url);
   return (
-    <footer className="bg-primary text-primary-foreground mt-20">
+    <footer className="bg-card text-card-foreground mt-20 border-t">
       <div className="container-page grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] lg:py-16">
         <section className="col-span-2 lg:col-span-1 lg:pr-8">
           <h2 className="text-xl font-medium">New plants, before they sell out</h2>
@@ -68,12 +68,21 @@ export function SiteFooter({ settings, collections, delivery }: Props) {
           )}
         </section>
       </div>
-      <div className="container-page flex flex-wrap gap-x-6 gap-y-2 border-t border-current/15 py-6 text-sm opacity-80">
+      <div className="container-page flex flex-wrap gap-x-6 gap-y-2 border-t py-6 text-sm opacity-80">
         <span>
           © {new Date().getFullYear()} {settings.store_name}
         </span>
         <Link to="/policies/privacy-policy">Privacy</Link>
         <Link to="/policies/terms-of-service">Terms</Link>
+        <span className="sm:ml-auto">
+          <a href="https://github.com/480-Design/Solar-Icon-Set" rel="noreferrer" target="_blank">
+            Solar icons by 480 Design
+          </a>
+          ,{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">
+            CC BY 4.0, adapted
+          </a>
+        </span>
       </div>
     </footer>
   );

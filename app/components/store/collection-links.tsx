@@ -1,5 +1,5 @@
-import { ChevronRight } from "lucide-react";
 import { Link, useRouteLoaderData } from "react-router";
+import { ChevronRight } from "~/components/icons";
 import type { StoreLayoutData } from "~/routes/store/layout";
 
 /** Ways into the catalogue, for empty states and missing pages. */

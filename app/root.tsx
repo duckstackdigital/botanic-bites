@@ -11,6 +11,7 @@ import {
   ScrollRestoration,
   useRouteError,
 } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import type { Route } from "./+types/root";
 import "./app.css";
 import { Button } from "~/components/ui/button";
@@ -52,7 +53,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#f1eeed" />
+        <meta name="theme-color" content="#ffffff" />
         <Meta />
         <Links />
       </head>
@@ -86,6 +87,7 @@ export function ErrorBoundary() {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
     <main className="container-page flex min-h-svh flex-col items-start justify-center gap-4 py-16">
+      <SpotIcon name={notFound ? "not-found" : "error"} />
       <h1 className="text-3xl font-medium">{notFound ? "We can't find that page" : "Something went wrong"}</h1>
       <p className="text-muted-foreground max-w-prose">
         {notFound

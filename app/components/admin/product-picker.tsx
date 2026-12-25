@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Check, Plus, X } from "lucide-react";
 import { useState } from "react";
+import { ArrowDown, ArrowUp, Check, Plus, X } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "~/components/ui/command";

@@ -6,6 +6,36 @@
   // working directory name when running `supabase init`.
   "project_id": "botanic-bites",
 
+  // What differs on the hosted project, applied by `supabase config push`. Everything else comes from the settings below.
+  "remotes": {
+    "production": {
+      "project_id": "dkhdnhyrdwcexdojvtjp",
+      // These three keep the hosted project's own values.
+      "db": { "pooler": { "default_pool_size": 15, "max_client_conn": 200 } },
+      "storage": { "vector": { "enabled": false } },
+      "auth": {
+        // Test deploy address. Set both to https://www.botanicbites.co.za at switchover, then push again.
+        "site_url": "https://botanic-bites.duckstackweb.workers.dev",
+        "additional_redirect_urls": ["https://botanic-bites.duckstackweb.workers.dev/**"],
+        "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
+        "sms": { "enable_confirmations": true },
+        "email": {
+          "max_frequency": "1m0s",
+          // Sign-in emails go out through Resend. The password is your Resend API key, read from the environment.
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.resend.com",
+            "port": 465,
+            "user": "resend",
+            "pass": "env(RESEND_API_KEY)",
+            "admin_email": "hello@botanicbites.co.za",
+            "sender_name": "Botanic Bites"
+          }
+        }
+      }
+    }
+  },
+
   "api": {
     "enabled": true,
     // Port to use for the API URL.

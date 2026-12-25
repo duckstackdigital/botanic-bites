@@ -1,7 +1,7 @@
 import { isRouteErrorResponse, useLocation, useRouteError } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import { CollectionLinks } from "./collection-links";
 import { SearchForm } from "./search-form";
-import { Trap } from "./trap";
 
 /** "/products/venus-flytrap-red-dragon" becomes "venus flytrap red dragon", a fair guess at what they wanted. */
 const wordsIn = (pathname: string) => (pathname.split("/").filter(Boolean).pop() ?? "").replace(/[-_]+/g, " ");
@@ -11,7 +11,7 @@ export function NotFoundView({ title = "We can't find that page" }: { title?: st
   return (
     <div className="container-page py-12">
       <div className="grid max-w-md gap-5">
-        <Trap state="miss" className="size-28" />
+        <SpotIcon name="not-found" />
         <h1 className="text-3xl font-medium">{title}</h1>
         <p className="text-muted-foreground">
           It may have moved or sold out for good. Search the shop or pick a collection.

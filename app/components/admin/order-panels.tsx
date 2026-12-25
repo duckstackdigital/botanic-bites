@@ -1,6 +1,6 @@
-import { Copy, Mail } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import { Copy, Mail } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import type { Tables } from "~/lib/database.types";

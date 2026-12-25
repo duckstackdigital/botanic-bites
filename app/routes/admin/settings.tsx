@@ -4,14 +4,16 @@ import type { ActionResult } from "~/components/admin/action-toast";
 import { PageHeader } from "~/components/admin/page-header";
 import { HomepageForm, PickupForm, StoreForm } from "~/components/admin/settings-forms";
 import { ShippingMethods } from "~/components/admin/settings-shipping";
-import { Team, type TeamMember } from "~/components/admin/settings-team";
+import { type PendingInvite, Team, type TeamMember } from "~/components/admin/settings-team";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { requireOwner } from "~/lib/auth.server";
 import { PROVINCES } from "~/lib/constants";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import type { Database } from "~/lib/database.types";
+import { flushOutbox } from "~/lib/email/outbox.server";
 import { parseMoney } from "~/lib/format";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
+import { findAccount } from "~/lib/invites.server";
 import { createServiceClient, must } from "~/lib/supabase.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/settings";
@@ -39,6 +41,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
     section === "delivery" ? must(await db.from("shipping_methods").select("*").order("position").order("name")) : [];
 
   let team: TeamMember[] = [];
+  let invites: PendingInvite[] = [];
   // Looking up emails needs the secret key, so only owners get the list.
   if (section === "team" && staffRole === "owner") {
     requireOwner(context);
@@ -52,12 +55,22 @@ export async function loader({ context, url }: Route.LoaderArgs) {
         isYou: member.user_id === user?.id,
       })),
     );
+    const pending = must(
+      await db
+        .from("staff_invites")
+        .select("id, email, expires_at")
+        .is("accepted_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at"),
+    );
+    invites = pending.map((invite) => ({ id: invite.id, email: String(invite.email), expiresAt: invite.expires_at }));
   }
 
   return {
     section,
     methods,
     team,
+    invites,
     isOwner: staffRole === "owner",
     settings: { ...settings, social_links: (settings.social_links ?? {}) as Record<string, string> },
   };
@@ -129,14 +142,18 @@ const schema = z.discriminatedUnion("intent", [
   }),
   z.object({ intent: z.literal("method-toggle"), id: z.uuid(), active: z.enum(["true", "false"]) }),
   z.object({ intent: z.literal("method-move"), id: z.uuid(), direction: z.enum(["-1", "1"]) }),
-  z.object({ intent: z.literal("staff-add"), email: z.email("Enter a valid email address") }),
+  z.object({
+    intent: z.literal("staff-invite"),
+    email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
+  }),
+  z.object({ intent: z.literal("invite-cancel"), id: z.uuid() }),
   z.object({ intent: z.literal("staff-remove"), user_id: z.uuid() }),
 ]);
 
 export async function action({ request, context }: Route.ActionArgs) {
   requireOwner(context);
   const { db, user } = context.get(sessionContext);
-  const { env } = context.get(cloudflareContext);
+  const { env, ctx } = context.get(cloudflareContext);
   const fail = (error: string) => data<Result>({ error }, { status: 400 });
 
   const parsed = parseForm(schema, await request.formData());
@@ -193,23 +210,41 @@ export async function action({ request, context }: Route.ActionArgs) {
       );
       return done(results.find((result) => result.error)?.error ?? null, "Order updated");
     }
-    case "staff-add": {
-      const admin = createServiceClient(env).auth.admin;
-      const wanted = input.email.toLowerCase();
-      for (let page = 1; ; page++) {
-        const { data: list, error } = await admin.listUsers({ page, perPage: 200 });
-        if (error) return fail(error.message);
-        const found = list.users.find((account) => account.email?.toLowerCase() === wanted);
-        if (found) {
-          // An unconfirmed account could have been registered by anyone using this address.
-          if (!found.email_confirmed_at) return fail("They need to confirm their email address first.");
-          const inserted = await db.from("staff").insert({ user_id: found.id, role: "staff" });
-          if (inserted.error?.code === "23505") return fail("They are already on the team.");
-          return done(inserted.error, "Added to the team");
-        }
-        if (list.users.length < 200) return fail("No account uses that email. Ask them to register on the shop first.");
+    case "staff-invite": {
+      const service = createServiceClient(env);
+      const automation = must(
+        await db.from("email_automations").select("is_enabled").eq("key", "staff_invite").single(),
+      );
+      if (!automation.is_enabled) return fail("Turn on the Team invite email in Mailroom, under Automations, first.");
+      const queue = async (payload: Record<string, string | boolean>, key: string) => {
+        must(
+          await service.rpc("queue_email", {
+            p_key: "staff_invite",
+            p_to: input.email,
+            p_payload: payload,
+            p_idempotency_key: key,
+          }),
+        );
+        ctx.waitUntil(flushOutbox(env));
+      };
+
+      const account = await findAccount(env, input.email);
+      if (account?.email_confirmed_at) {
+        const inserted = await db.from("staff").insert({ user_id: account.id, role: "staff" });
+        if (inserted.error?.code === "23505") return fail("They are already on the team.");
+        if (inserted.error) return fail(inserted.error.message);
+        await queue({ added: true }, `staff_invite:added:${account.id}:${Date.now()}`);
+        return done(null, "They already had an account, so they are on the team now. We emailed them.");
       }
+      // A fresh invite each time, which also stops any earlier link from working.
+      const cleared = await db.from("staff_invites").delete().eq("email", input.email);
+      if (cleared.error) return fail(cleared.error.message);
+      const invite = must(await db.from("staff_invites").insert({ email: input.email }).select("id").single());
+      await queue({ invite_id: invite.id }, `staff_invite:${invite.id}`);
+      return done(null, "Invite sent");
     }
+    case "invite-cancel":
+      return done((await db.from("staff_invites").delete().eq("id", input.id)).error, "Invite cancelled");
     case "staff-remove": {
       if (input.user_id === user?.id) return fail("You cannot remove yourself.");
       return done((await db.from("staff").delete().eq("user_id", input.user_id)).error, "Removed from the team");
@@ -218,7 +253,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function SettingsPage({ loaderData }: Route.ComponentProps) {
-  const { section, settings, methods, team, isOwner } = loaderData;
+  const { section, settings, methods, team, invites, isOwner } = loaderData;
   const readOnly = !isOwner;
 
   return (
@@ -261,7 +296,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
         (readOnly ? (
           <p className="text-muted-foreground">The team list is visible to the owner.</p>
         ) : (
-          <Team team={team} readOnly={readOnly} />
+          <Team team={team} invites={invites} />
         ))}
     </div>
   );

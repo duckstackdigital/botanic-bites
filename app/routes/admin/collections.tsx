@@ -1,4 +1,3 @@
-import { FolderOpen, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -7,6 +6,7 @@ import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { StatusBadge } from "~/components/admin/status-badge";
+import { Plus } from "~/components/icons";
 import { StoredImage } from "~/components/stored-image";
 import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
@@ -95,7 +95,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
         ]}
         empty={
           <EmptyList
-            icon={FolderOpen}
+            icon="folder"
             title={loaderData.query ? "No collections match" : "No collections yet"}
             text={loaderData.query ? "Try another search." : "Group plants so shoppers can find them, such as Sundews."}
           >

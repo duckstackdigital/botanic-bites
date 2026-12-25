@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import { DataList } from "~/components/admin/data-list";
 import { EmptyList } from "~/components/admin/empty-list";
@@ -7,6 +6,7 @@ import { MailroomNav } from "~/components/admin/mailroom-nav";
 import { MailStatus } from "~/components/admin/mailroom-parts";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
+import { Plus } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
 import { readAudience } from "~/lib/email/blocks";
@@ -135,15 +135,23 @@ export default function Campaigns({ loaderData }: Route.ComponentProps) {
         ]}
         empty={
           search ? (
-            <EmptyList title="No campaigns match" text="Try a different word, or look in another tab." />
+            <EmptyList icon="mail" title="No campaigns match" text="Try a different word, or look in another tab." />
           ) : tab === "drafts" ? (
-            <EmptyList title="No drafts" text="Write an email about new plants or a restock.">
+            <EmptyList icon="mail" title="No drafts" text="Write an email about new plants or a restock.">
               {newButton}
             </EmptyList>
           ) : tab === "scheduled" ? (
-            <EmptyList title="Nothing scheduled" text="Open a draft and choose Schedule to send it later." />
+            <EmptyList
+              icon="mail"
+              title="Nothing scheduled"
+              text="Open a draft and choose Schedule to send it later."
+            />
           ) : (
-            <EmptyList title="Nothing sent yet" text="Results show up here after you send your first campaign." />
+            <EmptyList
+              icon="mail"
+              title="Nothing sent yet"
+              text="Results show up here after you send your first campaign."
+            />
           )
         }
       />

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Link } from "react-router";
+import { DropdownOption } from "~/components/dropdown";
 import { FormField } from "~/components/form-field";
 import { Label } from "~/components/ui/label";
 import type { ProductDraft } from "~/lib/products.server";
@@ -23,10 +24,10 @@ export function ProductOrganisation({ draft, set, collections, productTypes, gui
   return (
     <Section title="Organisation">
       <SelectField label="Status" value={draft.status} onChange={(v) => set("status", v as ProductDraft["status"])}>
-        <option value="draft">Draft, hidden from the shop</option>
-        <option value="active">Active, visible in the shop</option>
-        <option value="unlisted">Unlisted, only with the link</option>
-        <option value="archived">Archived</option>
+        <DropdownOption value="draft">Draft, hidden from the shop</DropdownOption>
+        <DropdownOption value="active">Active, visible in the shop</DropdownOption>
+        <DropdownOption value="unlisted">Unlisted, only with the link</DropdownOption>
+        <DropdownOption value="archived">Archived</DropdownOption>
       </SelectField>
       <FormField
         label="Product type"
@@ -79,11 +80,11 @@ export function ProductOrganisation({ draft, set, collections, productTypes, gui
         onChange={(checked) => set("isFeatured", checked)}
       />
       <SelectField label="Care guide" value={draft.careGuide} onChange={(v) => set("careGuide", v)}>
-        <option value="">No care guide</option>
+        <DropdownOption value="">No care guide</DropdownOption>
         {guides.map((guide) => (
-          <option key={guide.handle} value={guide.handle}>
+          <DropdownOption key={guide.handle} value={guide.handle}>
             {guide.title}
-          </option>
+          </DropdownOption>
         ))}
       </SelectField>
     </Section>

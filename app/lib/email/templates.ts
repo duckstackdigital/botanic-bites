@@ -16,6 +16,7 @@ export const AUTOMATION_KEYS = [
   "staff_new_order",
   "staff_new_message",
   "staff_low_stock",
+  "staff_invite",
 ] as const;
 
 export type AutomationKey = (typeof AUTOMATION_KEYS)[number];
@@ -29,6 +30,7 @@ export const DISCOUNT_KEYS: AutomationKey[] = ["welcome", "abandoned_cart"];
 
 /** Placeholders each automation can use, shown in the editor. */
 export function variablesFor(key: AutomationKey): string[] {
+  if (key === "staff_invite") return [];
   if (key === "back_in_stock" || key === "staff_low_stock") return ["product_title"];
   if (key.startsWith("order_") || key === "staff_new_order") return ["first_name", "order_number"];
   if (key === "care_follow_up") return ["first_name", "order_number"];
@@ -70,6 +72,8 @@ export type TemplateData = {
   cart?: { id: string; items: LineItem[]; subtotalCents: number };
   careGuides?: { title: string; url: string }[];
   message?: { name: string; email: string; phone: string; text: string };
+  /** `isNew` when they still have to choose a password. */
+  invite?: { url: string; isNew: boolean };
 };
 
 type Input = {
@@ -110,6 +114,8 @@ function reasonFor(key: AutomationKey): string | undefined {
       return "You are getting this because you bought plants from us.";
     case "confirm_subscription":
       return "If you did not ask to subscribe, ignore this email and nothing will happen.";
+    case "staff_invite":
+      return "If you were not expecting this, ignore it and nothing will happen.";
     case "back_in_stock":
       return "You are getting this once, because you asked us to tell you about this plant.";
     default:
@@ -246,6 +252,14 @@ function content(
         },
         { type: "details", title: "Message", lines: asTyped(message.text).split("\n") },
         { type: "button", label: "Open messages", href: `${siteUrl}/admin/messages` },
+      ];
+    }
+    case "staff_invite": {
+      const { invite } = data;
+      if (!invite) return [];
+      return [
+        { type: "button", label: invite.isNew ? "Create your password" : "Open the admin", href: invite.url },
+        ...when(invite.isNew, { type: "text", text: "The link works once, for 7 days.", muted: true }),
       ];
     }
     case "staff_low_stock":

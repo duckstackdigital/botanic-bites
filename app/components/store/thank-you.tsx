@@ -1,6 +1,6 @@
+import { SpotIcon } from "~/components/spot-icon";
 import { StoredImage } from "~/components/stored-image";
 import { cn } from "~/lib/utils";
-import { Pitcher } from "./pitcher";
 
 type Props = {
   firstName: string;
@@ -22,8 +22,8 @@ export function ThankYou({ firstName, email, pickup, dispatchNote, plants }: Pro
       ];
   return (
     <div className="grid gap-8">
-      <div className="flex items-end gap-4">
-        <Pitcher className="h-20 w-15 shrink-0" />
+      <div className="flex items-center gap-4">
+        <SpotIcon name="check" className="size-16" />
         <h1 className="text-3xl font-medium">Thank you, {firstName}</h1>
       </div>
       <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">

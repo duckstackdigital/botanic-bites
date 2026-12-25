@@ -1,6 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import { Link, useRouteLoaderData } from "react-router";
 import { ORDER_DETAIL_COLUMNS, OrderDetails } from "~/components/account/order-details";
+import { ArrowLeft } from "~/components/icons";
+import { OrderIcon } from "~/components/store/order-icon";
 import { Button } from "~/components/ui/button";
 import { getUser } from "~/lib/auth.server";
 import { sessionContext } from "~/lib/context.server";
@@ -38,6 +39,7 @@ export default function AccountOrder({ loaderData }: Route.ComponentProps) {
         Order {layout.settings.order_prefix}
         {order.number}, placed {formatDate(order.created_at)}
       </p>
+      <OrderIcon order={order} className="my-3 size-16" />
       <h1 className="mt-1 text-2xl font-medium">{stage.title}</h1>
       <p className="mt-1">{stage.body}</p>
       {order.payment_status === "pending" && !order.cancelled_at && (

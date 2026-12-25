@@ -579,6 +579,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"staff_invites": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stock_alerts": {
                   Row: {
                     "created_at": string,"email": string,"id": string,"notified_at": string | null,"variant_id": string

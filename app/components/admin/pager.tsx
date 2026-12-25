@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
+import { ChevronLeft, ChevronRight } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 
 export function Pager({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {

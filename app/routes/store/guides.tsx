@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import {
   allCards,
   inCollectionOrder,
@@ -9,7 +10,7 @@ import {
 } from "~/components/store/catalog.server";
 import { GuideList } from "~/components/store/guide-list";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { seo } from "~/lib/seo";
 import type { Route } from "./+types/guides";
@@ -43,6 +44,9 @@ export default function Guides({ loaderData }: Route.ComponentProps) {
       ) : (
         <Empty className="border">
           <EmptyHeader>
+            <EmptyMedia>
+              <SpotIcon name="book" />
+            </EmptyMedia>
             <EmptyTitle>No care guides yet</EmptyTitle>
             <EmptyDescription>Ask us about your plant and we will help.</EmptyDescription>
           </EmptyHeader>

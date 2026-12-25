@@ -4,7 +4,7 @@ import { type CampaignDraft, readAudience, readBlocks } from "./blocks";
 import { buildCampaignEmail, NAME_MARKER, personalise, TOKEN_MARKER } from "./campaign-email";
 import { emailImageUrl, loadProductTiles, loadStore } from "./data.server";
 import { renderEmail } from "./render";
-import { BATCH_SIZE, type OutgoingEmail, sendBatch, sendEmail } from "./resend.server";
+import { BATCH_SIZE, type OutgoingEmail, QuotaError, sendBatch, sendEmail } from "./resend.server";
 import { cleanName } from "./text";
 
 type CampaignRow = Database["public"]["Tables"]["campaigns"]["Row"];
@@ -74,7 +74,8 @@ export async function sendCampaignBatches(env: Env): Promise<number> {
       sent += claimed.length;
     } catch (error) {
       console.error(`Campaign ${campaignId} batch failed`, error);
-      await requeue(db, claimed, error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      await requeue(db, claimed, message, error instanceof QuotaError);
       // Wait for the next run rather than burning every attempt within seconds.
       break;
     }
@@ -133,9 +134,18 @@ async function markSent(db: Db, claimed: Claimed[], ids: (string | null)[]) {
   if (error) throw new Error(error.message);
 }
 
-async function requeue(db: Db, claimed: Claimed[], message: string) {
+async function requeue(db: Db, claimed: Claimed[], message: string, outOfQuota: boolean) {
   const ids = claimed.map((r) => r.recipient_id);
   const values = { locked_at: null, last_error: message.slice(0, 500) };
+  // Running out of quota is not the recipient's failure, so the campaign waits however long it takes.
+  if (outOfQuota) {
+    const { error } = await db
+      .from("campaign_recipients")
+      .update({ ...values, status: "queued", attempts: 0 })
+      .in("id", ids);
+    if (error) console.error(`Could not requeue recipients: ${error.message}`);
+    return;
+  }
   const failed = await db
     .from("campaign_recipients")
     .update({ ...values, status: "failed" })

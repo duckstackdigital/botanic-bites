@@ -1,4 +1,3 @@
-import { Plus, Tag } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -8,6 +7,7 @@ import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { StatusBadge } from "~/components/admin/status-badge";
+import { Plus } from "~/components/icons";
 import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney } from "~/lib/format";
@@ -147,7 +147,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
         ]}
         empty={
           <EmptyList
-            icon={Tag}
+            icon="tag"
             title={loaderData.hasAny ? "Nothing in this list" : "No discounts yet"}
             text={
               loaderData.hasAny

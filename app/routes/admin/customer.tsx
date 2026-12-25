@@ -1,4 +1,3 @@
-import { Mail, PackageOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { data, Link, useFetcher } from "react-router";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { PageHeader } from "~/components/admin/page-header";
 import { SaveBar } from "~/components/admin/save-bar";
 import { OrderBadges } from "~/components/admin/status-badge";
 import { FormField } from "~/components/form-field";
+import { Mail } from "~/components/icons";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
@@ -124,7 +124,7 @@ function CustomerView({ customer, subscriber, prefix }: Route.ComponentProps["lo
         <section className="min-w-0">
           <h2 className="mb-2 text-lg font-medium">Orders</h2>
           {customer.orders.length === 0 ? (
-            <EmptyList icon={PackageOpen} title="No orders yet" text="Their orders will be listed here." />
+            <EmptyList icon="empty-box" title="No orders yet" text="Their orders will be listed here." />
           ) : (
             <ul className="bg-card divide-y rounded-lg border">
               {customer.orders.map((order) => (

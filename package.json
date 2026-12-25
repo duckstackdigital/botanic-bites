@@ -18,11 +18,12 @@
     "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,supavisor,postgres-meta",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:push": "supabase db push",
+    "db:push": "supabase db push --remote",
     "db:types": "supabase gen types typescript --local > app/lib/database.types.ts",
     "db:test": "supabase test db",
     "db:dev-accounts": "tsx scripts/dev-accounts.ts",
     "admin:grant": "tsx scripts/grant-admin.ts",
+    "email:test": "tsx scripts/test-email.ts",
     "import:products": "tsx scripts/import/products.ts",
     "import:customers": "tsx scripts/import/customers.ts",
     "import:content": "tsx scripts/import/content.ts"

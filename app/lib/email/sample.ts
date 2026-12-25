@@ -52,5 +52,6 @@ export function sampleData(key: AutomationKey, siteUrl: string): TemplateData {
       text: "Hi! Do you have any large Venus flytraps coming in soon?",
     },
     careGuides: [{ title: "Venus flytrap care", url: `${siteUrl}/care-guides` }],
+    invite: { url: `${siteUrl}/admin-invite`, isNew: true },
   };
 }

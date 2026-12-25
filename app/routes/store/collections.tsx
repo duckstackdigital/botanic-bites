@@ -1,8 +1,9 @@
 import { Link } from "react-router";
+import { SpotIcon } from "~/components/spot-icon";
 import { allCards, publishedCollections, toTiles } from "~/components/store/catalog.server";
 import { CollectionTile } from "~/components/store/collection-tile";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { sessionContext } from "~/lib/context.server";
 import { breadcrumbJsonLd, seo } from "~/lib/seo";
 import type { Route } from "./+types/collections";
@@ -46,6 +47,9 @@ export default function Collections({ loaderData }: Route.ComponentProps) {
       ) : (
         <Empty className="border">
           <EmptyHeader>
+            <EmptyMedia>
+              <SpotIcon name="grid" />
+            </EmptyMedia>
             <EmptyTitle>No collections yet</EmptyTitle>
             <EmptyDescription>You can still browse every plant in the shop.</EmptyDescription>
           </EmptyHeader>

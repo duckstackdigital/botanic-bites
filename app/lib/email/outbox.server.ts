@@ -1,11 +1,12 @@
 import type { Quote } from "../cart";
 import type { Database } from "../database.types";
 import { formatMoney } from "../format";
+import { inviteUrl } from "../invites.server";
 import { createServiceClient, type Db, must } from "../supabase.server";
 import { emailImageUrl, loadStore } from "./data.server";
 import type { EmailStore, LineItem } from "./model";
 import { renderEmail } from "./render";
-import { sendEmail } from "./resend.server";
+import { QuotaError, quotaRetryAt, sendEmail } from "./resend.server";
 import { buildAutomationEmail, isAutomationKey, type ProductData, type TemplateData } from "./templates";
 
 type Row = Database["public"]["Tables"]["email_outbox"]["Row"];
@@ -26,8 +27,8 @@ type Job = {
   automations: Map<string, Automation>;
 };
 
-/** Sends queued automated emails. Returns how many went out. */
-export async function flushOutbox(env: Env): Promise<number> {
+/** Sends queued automated emails. Says how many went out, and whether the Resend plan has run out. */
+export async function flushOutbox(env: Env): Promise<{ sent: number; quotaReached: boolean }> {
   const db = createServiceClient(env);
   let job: Job | null = null;
   let sent = 0;
@@ -42,11 +43,35 @@ export async function flushOutbox(env: Env): Promise<number> {
       automations: new Map(must(await db.from("email_automations").select("*")).map((a) => [a.key, a])),
     };
     // One at a time: it keeps within Resend's rate limit and isolates failures.
-    for (const row of rows) {
-      if (await deliver(job, row)) sent++;
+    for (const [index, row] of rows.entries()) {
+      try {
+        if (await deliver(job, row)) sent++;
+      } catch (error) {
+        if (!(error instanceof QuotaError)) throw error;
+        await postpone(db, rows.slice(index), error.message);
+        return { sent, quotaReached: true };
+      }
     }
   }
-  return sent;
+  return { sent, quotaReached: false };
+}
+
+/** Puts claimed emails back without counting an attempt, so that running out of quota never fails them. */
+async function postpone(db: Db, rows: Row[], message: string) {
+  const sendAfter = quotaRetryAt().toISOString();
+  for (const row of rows) {
+    const { error } = await db
+      .from("email_outbox")
+      .update({
+        status: "queued",
+        attempts: row.attempts - 1,
+        send_after: sendAfter,
+        last_error: message,
+        locked_at: null,
+      })
+      .eq("id", row.id);
+    if (error) console.error(`Could not update outbox row ${row.id}: ${error.message}`);
+  }
 }
 
 async function deliver(job: Job, row: Row): Promise<boolean> {
@@ -63,6 +88,7 @@ async function deliver(job: Job, row: Row): Promise<boolean> {
     await update({ status: "sent", provider_id: providerId, sent_at: new Date().toISOString(), last_error: null });
     return true;
   } catch (error) {
+    if (error instanceof QuotaError) throw error;
     const message = (error instanceof Error ? error.message : String(error)).slice(0, 500);
     if (error instanceof Skip) {
       await update({ status: "skipped", last_error: message });
@@ -165,6 +191,16 @@ async function loadData(job: Job, row: Row, payload: Record<string, unknown>): P
       const found = must(await db.from("contact_messages").select("*").eq("id", id).limit(1))[0];
       if (!found) throw new Skip("The message no longer exists");
       return { message: { name: found.name, email: String(found.email), phone: found.phone, text: found.message } };
+    }
+    case "staff_invite": {
+      // Someone who already had an account is added straight away, and only needs telling.
+      if (payload.added) return { invite: { url: `${job.env.SITE_URL}/login?next=/admin`, isNew: false } };
+      const id = String(payload.invite_id ?? "");
+      const found = must(await db.from("staff_invites").select("accepted_at, expires_at").eq("id", id).limit(1))[0];
+      if (!found || found.accepted_at || new Date(found.expires_at) < new Date()) {
+        throw new Skip("The invite can no longer be used");
+      }
+      return { invite: { url: await inviteUrl(job.env, id), isNew: true } };
     }
     case "back_in_stock":
       return { product: await loadVariant(job, String(payload.variant_id ?? ""), true) };

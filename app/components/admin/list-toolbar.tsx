@@ -1,6 +1,6 @@
-import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Form, Link, useSearchParams } from "react-router";
+import { Search } from "~/components/icons";
 import { Input } from "~/components/ui/input";
 import { cn } from "~/lib/utils";
 

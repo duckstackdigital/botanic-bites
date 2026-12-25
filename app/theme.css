@@ -7,49 +7,48 @@
  */
 :root {
   /* Surfaces */
-  --background: #f1eeed;
-  --foreground: #232825;
+  --background: #fafafa;
+  --foreground: #0f2a1d;
   --card: #ffffff;
-  --card-foreground: #232825;
+  --card-foreground: #0f2a1d;
   --popover: #ffffff;
-  --popover-foreground: #232825;
+  --popover-foreground: #0f2a1d;
 
-  /* Main buttons and dark bands: the shaded green-black of the logo and hero */
-  --primary: #2c332f;
-  --primary-foreground: #f6f4f2;
+  /* Main buttons */
+  --primary: #016839;
+  --primary-foreground: #ffffff;
 
   /* Quiet buttons and fills */
-  --secondary: #e2ddda;
-  --secondary-foreground: #2c332f;
-  --muted: #e8e4e1;
-  --muted-foreground: #59615c;
-  --accent: #dde5da;
-  --accent-foreground: #2c332f;
+  --secondary: #e9edeb;
+  --secondary-foreground: #0f2a1d;
+  --muted: #eef1ef;
+  --muted-foreground: #53655b;
+  --accent: #ebfad2;
+  --accent-foreground: #0f2a1d;
 
-  /* Brand green for links, focus rings and selected states */
-  --brand: #3f5f4b;
+  /* Green for links, focus rings and selected states */
+  --brand: #016839;
   --brand-foreground: #ffffff;
 
-  /* Pitcher purple, saved for sale prices and offers */
-  --highlight: #8a0f7c;
+  /* Sale red, saved for sale prices and offers */
+  --highlight: #c62828;
   --highlight-foreground: #ffffff;
 
   /* Status */
-  --success: #2f6b46;
+  --success: #016839;
   --warning: #8f5400;
   --destructive: #b3261e;
 
   /* Lines */
-  --border: #d8d2ce;
-  --input: #b9b2ad;
-  --ring: #3f5f4b;
+  --border: #dce2de;
+  --input: #b2bdb6;
+  --ring: #016839;
 
   /* Shape */
   --radius: 0.625rem;
 
-  /* White cards barely lift off the page. The hero card casts the same low sunlight as its photo. */
+  /* White cards barely lift off the page. */
   --card-shadow: 0 1px 2px rgb(35 40 37 / 4%), 0 6px 20px rgb(35 40 37 / 5%);
-  --card-shadow-cast: 1.75rem 2.25rem 1.5rem rgb(6 22 15 / 38%);
 
   /* Movement: small answers, screens and photos, one-off moments */
   --motion-fast: 160ms;
@@ -63,17 +62,22 @@
   --font-body: "Quattrocento Sans", ui-sans-serif, system-ui, sans-serif;
 
   /* Charts (admin dashboard) */
-  --chart-1: #3f5f4b;
-  --chart-2: #8a0f7c;
-  --chart-3: #a4703a;
+  --chart-1: #016839;
+  --chart-2: #c62828;
+  --chart-3: #6db514;
 
   /* Admin sidebar */
   --sidebar: #ffffff;
-  --sidebar-foreground: #232825;
-  --sidebar-primary: #2c332f;
-  --sidebar-primary-foreground: #f6f4f2;
-  --sidebar-accent: #e8e4e1;
-  --sidebar-accent-foreground: #232825;
-  --sidebar-border: #d8d2ce;
-  --sidebar-ring: #3f5f4b;
+  --sidebar-foreground: #0f2a1d;
+  --sidebar-primary: #016839;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebfad2;
+  --sidebar-accent-foreground: #0f2a1d;
+  --sidebar-border: #dce2de;
+  --sidebar-ring: #016839;
+}
+
+/* Icons take the colour of their text. On white buttons they are green. */
+[data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) > svg {
+  color: var(--brand);
 }

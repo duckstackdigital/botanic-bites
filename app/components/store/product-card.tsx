@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { Badge } from "~/components/ui/badge";
 import { formatMoney } from "~/lib/format";
-import { cn } from "~/lib/utils";
 import { PlantName } from "./plant-name";
 import { CardPhoto } from "./product-photo";
 
@@ -56,7 +55,7 @@ export function ProductCard({ product, priority }: { product: ProductCardData; p
         </Link>
       </h3>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-        <span className={cn(product.in_stock ? "font-bold" : "text-muted-foreground", onSale && "text-highlight")}>
+        <span className={product.in_stock ? "font-bold" : "text-muted-foreground"}>
           {product.price_max_cents > product.price_min_cents && "From "}
           {formatMoney(product.price_min_cents)}
         </span>

@@ -3,18 +3,21 @@ import { useFetcher } from "react-router";
 import { FormField } from "~/components/form-field";
 import { SubmitButton } from "~/components/submit-button";
 import { Button } from "~/components/ui/button";
+import { formatDate } from "~/lib/format";
 import { type ActionResult, useActionToast } from "./action-toast";
 import { ConfirmAction } from "./confirm-action";
 
 export type TeamMember = { user_id: string; role: string; email: string; isYou: boolean };
+export type PendingInvite = { id: string; email: string; expiresAt: string };
 
-export function Team({ team, readOnly }: { team: TeamMember[]; readOnly: boolean }) {
-  const fetcher = useFetcher<ActionResult>();
+export function Team({ team, invites }: { team: TeamMember[]; invites: PendingInvite[] }) {
+  const fetcher = useFetcher<ActionResult & { errors?: Record<string, string> }>();
   const form = useRef<HTMLFormElement>(null);
   useActionToast(fetcher.data);
   useEffect(() => {
     if (fetcher.data?.message) form.current?.reset();
   }, [fetcher.data]);
+  const send = (values: Record<string, string>) => fetcher.submit(values, { method: "post" });
 
   return (
     <div className="grid gap-4">
@@ -28,7 +31,7 @@ export function Team({ team, readOnly }: { team: TeamMember[]; readOnly: boolean
                 {member.isYou && ", this is you"}
               </p>
             </div>
-            {!readOnly && !member.isYou && (
+            {!member.isYou && (
               <ConfirmAction
                 trigger={
                   <Button variant="ghost" className="text-destructive">
@@ -39,30 +42,47 @@ export function Team({ team, readOnly }: { team: TeamMember[]; readOnly: boolean
                 description={`${member.email} loses access to the admin straight away.`}
                 action="Remove"
                 destructive
-                onConfirm={() =>
-                  fetcher.submit({ intent: "staff-remove", user_id: member.user_id }, { method: "post" })
-                }
+                onConfirm={() => send({ intent: "staff-remove", user_id: member.user_id })}
               />
             )}
           </li>
         ))}
+        {invites.map((invite) => (
+          <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <div className="min-w-0">
+              <p className="break-all">{invite.email}</p>
+              <p className="text-muted-foreground text-sm">Invited, link works until {formatDate(invite.expiresAt)}</p>
+            </div>
+            <div className="flex gap-1">
+              <Button variant="ghost" onClick={() => send({ intent: "staff-invite", email: invite.email })}>
+                Send again
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => send({ intent: "invite-cancel", id: invite.id })}
+              >
+                Cancel invite
+              </Button>
+            </div>
+          </li>
+        ))}
       </ul>
 
-      {!readOnly && (
-        <fetcher.Form ref={form} method="post" className="bg-card grid gap-3 rounded-lg border p-4">
-          <h2 className="text-lg font-medium">Add someone</h2>
-          <FormField
-            label="Their email"
-            name="email"
-            type="email"
-            required
-            hint="They need an account on your shop first. They get staff access: orders, products and mail, but not settings."
-          />
-          <SubmitButton fetcher={fetcher} name="intent" value="staff-add" className="sm:justify-self-start">
-            Add to team
-          </SubmitButton>
-        </fetcher.Form>
-      )}
+      <fetcher.Form ref={form} method="post" className="bg-card grid gap-3 rounded-lg border p-4">
+        <h2 className="text-lg font-medium">Invite someone</h2>
+        <FormField
+          label="Their email"
+          name="email"
+          type="email"
+          required
+          error={fetcher.data?.errors?.email}
+          hint="They get an email with a link to create a password. Staff can work with orders, products and mail, but not settings."
+        />
+        <SubmitButton fetcher={fetcher} name="intent" value="staff-invite" className="sm:justify-self-start">
+          Send invite
+        </SubmitButton>
+      </fetcher.Form>
     </div>
   );
 }
