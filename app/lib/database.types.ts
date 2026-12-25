@@ -801,6 +801,9 @@ isOneToOne: false
 "release_order_stock":
 { Args: { "p_actor"?: string,"p_order_id": string,"p_restock": boolean }; Returns: undefined
                            },
+"save_variants":
+{ Args: { "p_product_id": string,"p_variants": Json }; Returns: undefined
+                           },
 "set_fulfilment":
 { Args: { "p_courier"?: string,"p_order_id": string,"p_status": string,"p_tracking_number"?: string,"p_tracking_url"?: string }; Returns: boolean
                            },

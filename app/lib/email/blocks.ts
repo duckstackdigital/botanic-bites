@@ -2,16 +2,21 @@ import { z } from "zod";
 
 /** Content of a campaign email. Shared by the editor, the server and the database column. */
 
+/** The longest text each kind of field takes. The editor stops people there, so what they typed can be saved. */
+export const MAX_SHORT = 200;
+export const MAX_TEXT = 5000;
+export const MAX_URL = 2000;
+
 const id = z.string().min(1).max(64);
-const short = z.string().max(200);
-const url = z.string().max(2000);
+const short = z.string().max(MAX_SHORT);
+const url = z.string().max(MAX_URL);
 
 export const MAX_PRODUCTS = 6;
 export const MAX_BLOCKS = 40;
 
 export const blockSchema = z.discriminatedUnion("type", [
   z.object({ id, type: z.literal("heading"), text: short }),
-  z.object({ id, type: z.literal("text"), text: z.string().max(5000) }),
+  z.object({ id, type: z.literal("text"), text: z.string().max(MAX_TEXT) }),
   z.object({ id, type: z.literal("image"), path: url, alt: short, link: url }),
   z.object({ id, type: z.literal("button"), label: short, url }),
   z.object({ id, type: z.literal("products"), productIds: z.array(z.uuid()).max(MAX_PRODUCTS) }),

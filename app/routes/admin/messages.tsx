@@ -1,5 +1,5 @@
 import { Inbox, Mail, Trash2 } from "lucide-react";
-import { data, Link, redirect, useFetcher } from "react-router";
+import { data, Link, useFetcher } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { type ActionResult, useActionToast } from "~/components/admin/action-toast";
@@ -16,6 +16,7 @@ import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
 import { formatDateTime } from "~/lib/format";
 import { parseForm } from "~/lib/forms.server";
+import { leaveMissingPage, pageNumber } from "~/lib/paging.server";
 import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/messages";
 
@@ -31,7 +32,7 @@ export function meta() {
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
-  const page = Math.max(1, Math.floor(Number(url.searchParams.get("page"))) || 1);
+  const page = pageNumber(url);
   const handled = url.searchParams.get("status") === "handled";
   let query = db
     .from("contact_messages")
@@ -42,11 +43,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   for (const word of searchWords(url.searchParams.get("q") ?? ""))
     query = query.or(`name.ilike.%${word}%,email.ilike.%${word}%,message.ilike.%${word}%`);
   const { data: messages, count, error } = await query;
-  // Handling the last message on a page leaves that page empty.
-  if (error?.code === "PGRST103") {
-    url.searchParams.delete("page");
-    throw redirect(`/admin/messages?${url.searchParams}`);
-  }
+  leaveMissingPage(url, error);
   if (error) throw new Error(error.message);
   const known = messages.length
     ? must(

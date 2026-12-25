@@ -47,40 +47,43 @@ export function ProductPicker({ items, value, onChange, noun = "product", reorde
               {item.image !== undefined && (
                 <StoredImage path={item.image} alt="" sizes="3rem" className="size-12 shrink-0 rounded-md" />
               )}
-              <span className="min-w-0 flex-1 truncate">{item.title}</span>
-              {reorder && (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={index === 0}
-                    aria-label={`Move ${item.title} up`}
-                    onClick={() => swap(index, index - 1)}
-                  >
-                    <ArrowUp aria-hidden />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={index === selected.length - 1}
-                    aria-label={`Move ${item.title} down`}
-                    onClick={() => swap(index, index + 1)}
-                  >
-                    <ArrowDown aria-hidden />
-                  </Button>
-                </>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Remove ${item.title}`}
-                onClick={() => toggle(item.id)}
-              >
-                <X aria-hidden />
-              </Button>
+              {/* Whole names: on a phone the first word is often the same on every row. */}
+              <span className="min-w-0 flex-1 break-words">{item.title}</span>
+              <div className="flex shrink-0 sm:gap-2">
+                {reorder && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={index === 0}
+                      aria-label={`Move ${item.title} up`}
+                      onClick={() => swap(index, index - 1)}
+                    >
+                      <ArrowUp aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={index === selected.length - 1}
+                      aria-label={`Move ${item.title} down`}
+                      onClick={() => swap(index, index + 1)}
+                    >
+                      <ArrowDown aria-hidden />
+                    </Button>
+                  </>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove ${item.title}`}
+                  onClick={() => toggle(item.id)}
+                >
+                  <X aria-hidden />
+                </Button>
+              </div>
             </li>
           ))}
         </ol>

@@ -14,6 +14,7 @@ import { Button } from "~/components/ui/button";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { formatDate } from "~/lib/format";
 import { parseForm } from "~/lib/forms.server";
+import { leaveMissingPage, pageNumber } from "~/lib/paging.server";
 import { createServiceClient, type Db, must } from "~/lib/supabase.server";
 import type { Route } from "./+types/subscribers";
 
@@ -77,7 +78,7 @@ export const middleware: Route.MiddlewareFunction[] = [
 
 export async function loader({ url, context }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageNumber(url);
   const { query, status, search } = filtered(db, url.searchParams);
   const count = (value?: string) => {
     const head = db.from("subscribers").select("id", { count: "exact", head: true });
@@ -88,6 +89,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
     count(),
     ...STATUSES.map(count),
   ]);
+  leaveMissingPage(url, result.error);
   return {
     page,
     status,

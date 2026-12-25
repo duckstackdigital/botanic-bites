@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { data, Form, Link, redirect, useFetcher } from "react-router";
+import { data, Form, Link, redirect, type ShouldRevalidateFunctionArgs, useFetcher } from "react-router";
 import { QuoteLines } from "~/components/checkout/quote-lines";
 import { Totals } from "~/components/checkout/totals";
 import { FormField } from "~/components/form-field";
@@ -25,6 +25,7 @@ import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { flushOutbox } from "~/lib/email/outbox.server";
 import { formatMoney } from "~/lib/format";
 import { type FieldErrors, parseForm } from "~/lib/forms.server";
+import { isRateLimited, RATE_LIMIT_MESSAGE } from "~/lib/rate-limit.server";
 import { createServiceClient, must } from "~/lib/supabase.server";
 import { cn } from "~/lib/utils";
 import type { Route } from "./+types/checkout";
@@ -111,6 +112,10 @@ export async function action({ request, context }: Route.ActionArgs) {
     .maybeSingle();
   const form = parseForm(method?.kind === "pickup" ? pickupCheckoutSchema : deliveryCheckoutSchema, formData);
   if (!form.ok) return data<ActionResult>({ errors: form.errors }, { status: 400 });
+  // Every order holds stock, so nobody gets to place them by the dozen.
+  if (await isRateLimited(request, env, "checkout")) {
+    return data<ActionResult>({ message: RATE_LIMIT_MESSAGE }, { status: 429 });
+  }
 
   const address = addressSchema.safeParse(form.data);
   const result = must(
@@ -151,6 +156,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     default:
       throw redirect("/cart");
   }
+}
+
+/**
+ * A refused order means the prices or stock on this page are out of date. The router keeps the old ones after an error
+ * status, so without this the button would go on sending the old total and be refused every time.
+ */
+export function shouldRevalidate({ actionStatus, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return actionStatus === 409 || defaultShouldRevalidate;
 }
 
 /** Signed-in customers get their first address remembered for next time. */

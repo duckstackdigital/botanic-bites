@@ -13,6 +13,7 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { cloudflareContext, sessionContext } from "~/lib/context.server";
+import { MAX_SHORT, MAX_TEXT } from "~/lib/email/blocks";
 import { loadStore } from "~/lib/email/data.server";
 import { renderEmail } from "~/lib/email/render";
 import { sendEmail } from "~/lib/email/resend.server";
@@ -99,9 +100,9 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 
 const formSchema = z.object({
   intent: z.enum(["preview", "test", "save"]),
-  subject: z.string().trim().min(1, "Add a subject line").max(200),
-  heading: z.string().trim().min(1, "Add a heading").max(200),
-  body: z.string().max(5000).default(""),
+  subject: z.string().trim().min(1, "Add a subject line").max(MAX_SHORT),
+  heading: z.string().trim().min(1, "Add a heading").max(MAX_SHORT),
+  body: z.string().max(MAX_TEXT).default(""),
   discountCode: z.string().max(40).default(""),
   delay: z.coerce.number().int("Use a whole number").min(0, "Use zero or more").max(10_000),
   unit: z.enum(["minutes", "hours", "days"]),
@@ -213,13 +214,29 @@ function Editor(props: Route.ComponentProps["loaderData"]) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <Section title="Wording">
-            <FormField label="Subject line" name="subject" required error={errors?.subject} {...field("subject")} />
-            <FormField label="Heading" name="heading" required error={errors?.heading} {...field("heading")} />
+            <FormField
+              label="Subject line"
+              name="subject"
+              required
+              maxLength={MAX_SHORT}
+              error={errors?.subject}
+              {...field("subject")}
+            />
+            <FormField
+              label="Heading"
+              name="heading"
+              required
+              maxLength={MAX_SHORT}
+              error={errors?.heading}
+              {...field("heading")}
+            />
             <FormField
               multiline
               label="Message"
               name="body"
               rows={6}
+              maxLength={MAX_TEXT}
+              error={errors?.body}
               hint={`You can use ${props.variables.map((v) => `{{${v}}}`).join(" and ")}, **bold** and [links](https://…). Order details and buttons are added for you.`}
               {...field("body")}
             />

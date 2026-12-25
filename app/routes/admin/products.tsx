@@ -8,7 +8,7 @@ import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
 import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
-import { ProductList, type ProductRow } from "~/components/admin/product-list";
+import { type BulkStatus, ProductList, type ProductRow } from "~/components/admin/product-list";
 import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
 import { pluralise } from "~/lib/format";
@@ -114,6 +114,14 @@ export default function Page({ loaderData }: Route.ComponentProps) {
     setParams({}, { replace: true });
   }, [deleted, setParams]);
 
+  const changeStatus = (status: BulkStatus, ids: string[]) => {
+    // FormData, because a plain object would join the ids into one value.
+    const form = new FormData();
+    form.set("intent", status);
+    for (const id of ids) form.append("ids", id);
+    fetcher.submit(form, { method: "post" });
+  };
+
   const addButton = (
     <Button asChild>
       <Link to="/admin/products/new">
@@ -143,7 +151,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           selected={selected}
           onSelect={setSelected}
           busy={fetcher.state !== "idle"}
-          onBulk={(intent) => fetcher.submit({ intent, ids: selected }, { method: "post" })}
+          onBulk={changeStatus}
         />
       )}
       <Pager page={page} pageSize={PAGE_SIZE} total={total} />

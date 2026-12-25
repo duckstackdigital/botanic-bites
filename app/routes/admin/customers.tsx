@@ -1,5 +1,4 @@
 import { Users } from "lucide-react";
-import { redirect } from "react-router";
 import { DataList } from "~/components/admin/data-list";
 import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
@@ -8,6 +7,7 @@ import { PageHeader } from "~/components/admin/page-header";
 import { Pager } from "~/components/admin/pager";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney, pluralise } from "~/lib/format";
+import { leaveMissingPage, pageNumber } from "~/lib/paging.server";
 import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/customers";
 
@@ -23,7 +23,7 @@ export function meta() {
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
-  const page = Math.max(1, Math.floor(Number(url.searchParams.get("page"))) || 1);
+  const page = pageNumber(url);
   const search = url.searchParams.get("q")?.trim() ?? "";
   const ordered = url.searchParams.get("status") === "ordered";
 
@@ -38,7 +38,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   for (const word of searchWords(search)) query = query.or(personFilter(word));
 
   const { data, count, error } = await query;
-  if (error?.code === "PGRST103") throw redirect("/admin/customers");
+  leaveMissingPage(url, error);
   if (error) throw new Error(error.message);
   const rows = data as unknown as {
     id: string;

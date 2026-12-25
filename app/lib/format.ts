@@ -16,11 +16,15 @@ export function formatMoney(cents: number): string {
   return cents % 100 === 0 ? text.replace(/\.00$/, "") : text;
 }
 
-/** "129.50" -> 12950. Returns null when the text is not an amount. */
+/** The most cents a database amount can hold, about R21 million. */
+const MAX_CENTS = 2_147_483_647;
+
+/** "129.50" -> 12950. Returns null when the text is not an amount, or is too large to store. */
 export function parseMoney(text: string): number | null {
   const cleaned = text.replace(/[R\s]/gi, "").replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
-  return Math.round(Number(cleaned) * 100);
+  const cents = Math.round(Number(cleaned) * 100);
+  return cents <= MAX_CENTS ? cents : null;
 }
 
 /** 12950 -> "129.50", for money inputs. */
@@ -55,9 +59,11 @@ export function toLocalInput(value: string | null | undefined): string {
   return new Date(new Date(value).getTime() + 2 * 3600_000).toISOString().slice(0, 16);
 }
 
-/** Value of <input type="datetime-local"> (South African time) -> ISO timestamp. */
+/** Value of <input type="datetime-local"> (South African time) -> ISO timestamp. Null when it is empty or no real date. */
 export function fromLocalInput(value: string): string | null {
-  return value ? new Date(`${value}:00+02:00`).toISOString() : null;
+  // Some browsers add seconds.
+  const date = new Date(`${value.slice(0, 16)}:00+02:00`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 export function pluralise(count: number, one: string, many = `${one}s`): string {

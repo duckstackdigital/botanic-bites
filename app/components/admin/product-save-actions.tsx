@@ -59,7 +59,7 @@ export function ProductSaveActions({ isNew, status, wasPublished, hasPhotos, dir
           label="Publish product"
           hasPhotos={hasPhotos}
           disabled={disabled}
-          onPublish={() => onSave("active")}
+          onPublish={() => onSave(isPublished(status) ? status : "active")}
         />
       </>
     );

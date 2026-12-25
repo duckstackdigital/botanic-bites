@@ -26,7 +26,7 @@ export function meta() {
 export async function loader({ url, context }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
   const requested = url.searchParams.get("status") ?? "guide";
-  const kind = (requested in KINDS ? requested : "guide") as keyof typeof KINDS;
+  const kind = (Object.hasOwn(KINDS, requested) ? requested : "guide") as keyof typeof KINDS;
   const query = url.searchParams.get("q")?.trim() ?? "";
   let select = db.from("pages").select("id, title, handle, is_published, updated_at").eq("kind", kind).order("title");
   if (query) select = select.ilike("title", `%${query}%`);

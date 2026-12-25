@@ -5,15 +5,14 @@ import type { FieldErrors } from "./forms.server";
 import { cleanHtml } from "./sanitize";
 import { type Db, must } from "./supabase.server";
 
-const money = z.string().transform((text, ctx) => {
+const readPrice = (text: string, ctx: z.RefinementCtx) => {
   const cents = parseMoney(text);
-  if (cents === null) {
-    ctx.addIssue({ code: "custom", message: "Enter a price, such as 120 or 129.50" });
-    return z.NEVER;
-  }
-  return cents;
-});
-const optionalMoney = z.union([z.literal("").transform(() => null), money]);
+  if (cents !== null) return cents;
+  ctx.addIssue({ code: "custom", message: "Enter a price, such as 120 or 129.50" });
+  return z.NEVER;
+};
+const money = z.string().transform(readPrice);
+const optionalMoney = z.string().transform((text, ctx) => (text.trim() ? readPrice(text, ctx) : null));
 const wholeNumber = z
   .string()
   .trim()
@@ -165,21 +164,11 @@ export async function saveProduct(db: Db, id: string | null, input: unknown): Pr
   const productId = written.data.id;
 
   try {
-    if (removed.length) {
-      must(
-        await db
-          .from("product_variants")
-          .delete()
-          .in(
-            "id",
-            removed.map((variant) => variant.id),
-          )
-          .select("id"),
-      );
-    }
-
-    for (const [position, variant] of product.variants.entries()) {
-      const columns = {
+    const variants = product.variants.map((variant, position) => {
+      const isNew = !variant.id || !existingIds.has(variant.id);
+      const before = isNew ? 0 : variant.initialStock;
+      return {
+        id: isNew ? null : variant.id,
         title: variant.optionValues.join(" / ") || "Default",
         option_values: variant.optionValues,
         sku: variant.sku || null,
@@ -189,27 +178,12 @@ export async function saveProduct(db: Db, id: string | null, input: unknown): Pr
         track_inventory: variant.trackInventory,
         allow_backorder: variant.allowBackorder,
         position,
+        // Null leaves the stock alone. A change is recorded in the ledger.
+        stock: variant.stock === before ? null : Math.min(variant.stock, UNLIMITED_STOCK),
       };
-      const isNew = !variant.id || !existingIds.has(variant.id);
-      const variantId = isNew ? crypto.randomUUID() : (variant.id as string);
-      const saved = isNew
-        ? await db.from("product_variants").insert({ id: variantId, product_id: productId, ...columns })
-        : await db.from("product_variants").update(columns).eq("id", variantId);
-      if (saved.error) throw new Error(saved.error.message);
-
-      // Stock is only writable through adjust_stock, which records the change in the ledger.
-      const before = isNew ? 0 : variant.initialStock;
-      if (variant.stock !== before) {
-        const adjusted = await db.rpc("adjust_stock", {
-          p_variant_id: variantId,
-          p_mode: "set",
-          p_quantity: Math.min(variant.stock, UNLIMITED_STOCK),
-          p_reason: isNew ? "received" : "correction",
-          p_note: "Product editor",
-        });
-        if (adjusted.error) throw new Error(adjusted.error.message);
-      }
-    }
+    });
+    const saved = await db.rpc("save_variants", { p_product_id: productId, p_variants: variants });
+    if (saved.error) throw new Error(saved.error.message);
 
     await saveImages(db, productId, product.images);
     await saveMemberships(db, productId, product.collectionIds);

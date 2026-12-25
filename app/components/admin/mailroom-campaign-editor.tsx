@@ -18,7 +18,13 @@ import { type Audience, type CampaignDraft, draftProblems } from "~/lib/email/bl
 import { pluralise } from "~/lib/format";
 import { cn } from "~/lib/utils";
 
-export type EditorResult = { message?: string; error?: string; saved?: boolean };
+export type EditorResult = {
+  message?: string;
+  error?: string;
+  saved?: boolean;
+  /** The size of the audience, when sending was refused because it had changed. */
+  count?: number;
+};
 export type PreviewResult = { subject: string; html: string; count: number };
 
 type Props = {
@@ -42,7 +48,8 @@ function audienceName(audience: Audience) {
 export function CampaignEditor({ draft: initial, preview: initialPreview, products, codes, tags, fetcherKey }: Props) {
   // The page holds the same fetcher, so its message still shows when this editor is replaced.
   const action = useFetcher<EditorResult>({ key: fetcherKey });
-  const previewer = useFetcher<PreviewResult>();
+  const previewer = useFetcher<PreviewResult | { error: string }>();
+  const [preview, setPreview] = useState(initialPreview);
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(() => JSON.stringify(initial));
   const [view, setView] = useState("edit");
@@ -51,7 +58,6 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
   const dirty = current !== saved;
   const submitted = useRef(saved);
   const requested = useRef(saved);
-  const preview = previewer.data ?? initialPreview;
   const stale = current !== requested.current || previewer.state !== "idle";
   const busy = action.state !== "idle";
   const problems = draftProblems(draft);
@@ -74,8 +80,16 @@ export function CampaignEditor({ draft: initial, preview: initialPreview, produc
     return () => clearTimeout(timer);
   }, [current, requestPreview]);
 
+  // A preview that failed leaves the last good one in place.
+  useEffect(() => {
+    if (previewer.data && "html" in previewer.data) setPreview(previewer.data);
+  }, [previewer.data]);
+
   useEffect(() => {
     if (action.data?.saved) setSaved(submitted.current);
+    // So that the next try asks about, and sends, the new number.
+    const count = action.data?.count;
+    if (count !== undefined) setPreview((previous) => ({ ...previous, count }));
   }, [action.data]);
 
   const blocker = useUnsavedGuard(dirty, busy);

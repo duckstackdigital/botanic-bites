@@ -15,7 +15,17 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { NativeSelectOption } from "~/components/ui/native-select";
 import { Textarea } from "~/components/ui/textarea";
-import { BLOCK_LABELS, type Block, type BlockType, MAX_BLOCKS, MAX_PRODUCTS, newBlock } from "~/lib/email/blocks";
+import {
+  BLOCK_LABELS,
+  type Block,
+  type BlockType,
+  MAX_BLOCKS,
+  MAX_PRODUCTS,
+  MAX_SHORT,
+  MAX_TEXT,
+  MAX_URL,
+  newBlock,
+} from "~/lib/email/blocks";
 import { cn } from "~/lib/utils";
 
 type Props = {
@@ -168,13 +178,20 @@ type FieldsProps = Pick<Props, "products" | "codes"> & { block: Block; onChange:
 
 function Fields({ block, onChange, products, codes }: FieldsProps) {
   const id = useId();
-  const text = (label: string, value: string, set: (value: string) => Block, placeholder?: string) => (
+  const text = (
+    label: string,
+    value: string,
+    set: (value: string) => Block,
+    placeholder = "",
+    maxLength = MAX_SHORT,
+  ) => (
     <div className="grid gap-1.5">
       <Label htmlFor={`${id}-${label}`}>{label}</Label>
       <Input
         id={`${id}-${label}`}
         value={value}
         placeholder={placeholder}
+        maxLength={maxLength}
         onChange={(event) => onChange(set(event.target.value))}
       />
     </div>
@@ -191,6 +208,7 @@ function Fields({ block, onChange, products, codes }: FieldsProps) {
             id={id}
             rows={5}
             value={block.text}
+            maxLength={MAX_TEXT}
             aria-describedby={`${id}-hint`}
             onChange={(event) => onChange({ ...block, text: event.target.value })}
           />
@@ -210,14 +228,14 @@ function Fields({ block, onChange, products, codes }: FieldsProps) {
             onChange={(path) => onChange({ ...block, path })}
           />
           {text("Describe the photo", block.alt, (value) => ({ ...block, alt: value }))}
-          {text("Link when tapped (optional)", block.link, (value) => ({ ...block, link: value }), "/collections")}
+          {text("Link when tapped (optional)", block.link, (link) => ({ ...block, link }), "/collections", MAX_URL)}
         </>
       );
     case "button":
       return (
         <>
           {text("Button label", block.label, (value) => ({ ...block, label: value }), "Shop new plants")}
-          {text("Button link", block.url, (value) => ({ ...block, url: value }), "/collections")}
+          {text("Button link", block.url, (url) => ({ ...block, url }), "/collections", MAX_URL)}
           {!block.url.trim() && <p className="text-warning text-sm">This button has no link yet.</p>}
         </>
       );

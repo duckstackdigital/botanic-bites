@@ -74,12 +74,14 @@ const whole = (min: number, max: number) =>
     .int("Enter a whole number")
     .min(min, `Use ${min} or more`)
     .max(max, `Use ${max} or less`);
-const amount = z.string().transform((value, ctx) => {
+const readAmount = (value: string, ctx: z.RefinementCtx) => {
   const cents = parseMoney(value);
   if (cents !== null) return cents;
   ctx.addIssue({ code: "custom", message: "Enter an amount, for example 130" });
   return z.NEVER;
-});
+};
+const amount = z.string().transform(readAmount);
+const optionalAmount = z.string().transform((value, ctx) => (value.trim() ? readAmount(value, ctx) : null));
 
 const schema = z.discriminatedUnion("intent", [
   z.object({
@@ -118,7 +120,7 @@ const schema = z.discriminatedUnion("intent", [
     description: text(300),
     kind: z.enum(["delivery", "pickup"]),
     price: amount,
-    free_over: z.union([z.literal("").transform(() => null), amount]),
+    free_over: optionalAmount,
     provinces: z.preprocess(
       (value) => (value === undefined ? [] : Array.isArray(value) ? value : [value]),
       z.array(z.enum(PROVINCES)),

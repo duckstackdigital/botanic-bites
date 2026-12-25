@@ -28,6 +28,7 @@ import { BEGINNER_COLLECTION, MAX_LINE_QUANTITY } from "~/lib/constants";
 import { cloudflareContext } from "~/lib/context.server";
 import { formatMoney, pluralise } from "~/lib/format";
 import { parseForm } from "~/lib/forms.server";
+import { isRateLimited, RATE_LIMIT_MESSAGE } from "~/lib/rate-limit.server";
 import { createServiceClient, type Db } from "~/lib/supabase.server";
 import type { Route } from "./+types/cart";
 import type { StoreLayoutData } from "./layout";
@@ -95,7 +96,10 @@ const actionSchema = z.discriminatedUnion("intent", [
     variantId: z.uuid(),
     quantity: z.coerce.number().int().min(0).max(MAX_LINE_QUANTITY),
   }),
-  z.object({ intent: z.literal("apply-code"), code: z.string().trim().min(1, "Enter a code").max(40) }),
+  z.object({
+    intent: z.literal("apply-code"),
+    code: z.string().trim().min(1, "Enter a code").max(40, "That code is too long"),
+  }),
   z.object({ intent: z.literal("remove-code") }),
 ]);
 
@@ -103,7 +107,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const form = parseForm(actionSchema, await request.formData());
   if (!form.ok) {
-    return data({ ok: false, message: "That didn't work. Refresh the page and try again.", count: 0 }, { status: 400 });
+    const message = form.errors.code ?? "That didn't work. Refresh the page and try again.";
+    return data({ ok: false, message, count: 0 }, { status: 400 });
   }
   const db = createServiceClient(env);
   const cartId = await findOrCreateCart(db, request, env);
@@ -126,6 +131,11 @@ export async function action({ request, context }: Route.ActionArgs) {
       await setLineQuantity(db, cartId, form.data.variantId, form.data.quantity);
       break;
     case "apply-code": {
+      // Slows down guessing at codes.
+      if (await isRateLimited(request, env, "code")) {
+        result = { ok: false, message: RATE_LIMIT_MESSAGE };
+        break;
+      }
       await db.from("carts").update({ discount_code: form.data.code.toUpperCase() }).eq("id", cartId);
       const quote = await getQuote(db, cartId);
       if (quote?.discount_error) {

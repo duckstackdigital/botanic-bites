@@ -49,7 +49,8 @@ export async function action({ request, url, context }: Route.ActionArgs) {
       emailRedirectTo: `${env.SITE_URL}${safeRedirectPath(url.searchParams.get("next"), "/account")}`,
     },
   });
-  if (error) {
+  // An address that already has an account gets the same answer as a new one, so nobody can look up who shops here.
+  if (error && error.code !== "user_already_exists") {
     const weak = error.code === "weak_password";
     return data<Result>(
       {
@@ -64,7 +65,6 @@ export async function action({ request, url, context }: Route.ActionArgs) {
     await createServiceClient(env).rpc("subscribe", { p_email: email, p_first_name: first_name, p_source: "account" });
     ctx.waitUntil(flushOutbox(env));
   }
-  // The same answer whether or not the address already has an account.
   return data<Result>({ sentTo: email });
 }
 

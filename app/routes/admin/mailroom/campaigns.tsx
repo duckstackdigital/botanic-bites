@@ -11,6 +11,7 @@ import { Button } from "~/components/ui/button";
 import { sessionContext } from "~/lib/context.server";
 import { readAudience } from "~/lib/email/blocks";
 import { formatDateTime } from "~/lib/format";
+import { leaveMissingPage, pageNumber } from "~/lib/paging.server";
 import { must } from "~/lib/supabase.server";
 import type { Route } from "./+types/campaigns";
 
@@ -29,8 +30,8 @@ export function meta() {
 export async function loader({ url, context }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
   const wanted = url.searchParams.get("status") ?? "drafts";
-  const tab: Tab = wanted in TABS ? (wanted as Tab) : "drafts";
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const tab: Tab = Object.hasOwn(TABS, wanted) ? (wanted as Tab) : "drafts";
+  const page = pageNumber(url);
   const search = (url.searchParams.get("q") ?? "").replace(/[,()%_*\\]/g, " ").trim();
 
   let query = db
@@ -47,6 +48,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
       db.from("campaigns").select("id", { count: "exact", head: true }).in("status", statuses),
     ),
   ]);
+  leaveMissingPage(url, result.error);
   const rows = must(result);
   const stats = rows.length
     ? must(

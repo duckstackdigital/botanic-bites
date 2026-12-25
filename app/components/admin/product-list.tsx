@@ -28,11 +28,14 @@ export type ProductRow = {
   soldOut: boolean;
 };
 
+export type BulkStatus = "active" | "unlisted" | "draft" | "archived";
+
 type Props = {
   rows: ProductRow[];
   selected: string[];
   onSelect: (ids: string[]) => void;
-  onBulk: (status: "active" | "unlisted" | "draft" | "archived") => void;
+  /** Gets only the products on screen: a selection can outlive a search or a page change. */
+  onBulk: (status: BulkStatus, ids: string[]) => void;
   busy: boolean;
 };
 
@@ -48,7 +51,10 @@ const stock = (row: ProductRow) => {
     : `${row.stock} in stock`;
 };
 
-/** Selectable product rows: the tick box and the link are separate touch targets. */
+/**
+ * Selectable product rows: the tick box and the link are separate touch targets. The columns depend on the width of the
+ * list, not of the screen, because the menu beside it takes up much of a tablet.
+ */
 export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
   const ids = rows.map((row) => row.id);
   const chosen = ids.filter((id) => selected.includes(id));
@@ -64,7 +70,7 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
         />
         Select all on this page
       </label>
-      <ul className="divide-y">
+      <ul className="@container divide-y">
         {rows.map((row) => (
           <li key={row.id} className="flex items-center">
             <label htmlFor={`select-${row.id}`} className="flex min-h-16 items-center self-stretch px-4">
@@ -82,15 +88,15 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
               className="hover:bg-muted/50 flex min-w-0 flex-1 items-center gap-3 py-3 pr-4"
             >
               <StoredImage path={row.image} alt="" sizes="4rem" className="size-16 shrink-0 rounded-md" />
-              <span className="grid min-w-0 flex-1 gap-1 md:grid-cols-[minmax(0,1fr)_7rem_14rem_10rem] md:items-center md:gap-4">
-                <span className="line-clamp-2 font-medium md:line-clamp-1">{row.title}</span>
-                <span className="flex gap-1 empty:hidden md:empty:block">
+              <span className="grid min-w-0 flex-1 gap-1 @4xl:grid-cols-[minmax(0,1fr)_7rem_14rem_10rem] @4xl:items-center @4xl:gap-4">
+                <span className="line-clamp-2 font-medium @4xl:line-clamp-1">{row.title}</span>
+                <span className="flex gap-1 empty:hidden @4xl:empty:block">
                   {row.status !== "active" && <StatusBadge tone="neutral">{statusLabel(row.status)}</StatusBadge>}
                   {row.soldOut && <StatusBadge tone="warning">Sold out</StatusBadge>}
                 </span>
-                <span className="text-muted-foreground flex gap-2 text-sm md:contents">
-                  <span className="empty:hidden md:empty:block">{row.soldOut ? "" : stock(row)}</span>
-                  <span className="text-foreground tabular-nums md:text-right">{price(row)}</span>
+                <span className="text-muted-foreground flex gap-2 text-sm @4xl:contents">
+                  <span className="empty:hidden @4xl:empty:block">{row.soldOut ? "" : stock(row)}</span>
+                  <span className="text-foreground tabular-nums @4xl:text-right">{price(row)}</span>
                 </span>
               </span>
             </Link>
@@ -103,7 +109,7 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
             {busy && <Spinner />}
             {chosen.length} selected
           </p>
-          <Button size="sm" disabled={busy} onClick={() => onBulk("active")}>
+          <Button size="sm" disabled={busy} onClick={() => onBulk("active", chosen)}>
             Publish
           </Button>
           <DropdownMenu>
@@ -114,10 +120,10 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("unlisted")}>
+              <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("unlisted", chosen)}>
                 Unlist
               </DropdownMenuItem>
-              <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("draft")}>
+              <DropdownMenuItem className="min-h-11" onSelect={() => onBulk("draft", chosen)}>
                 Move to draft
               </DropdownMenuItem>
               <ConfirmAction
@@ -130,7 +136,7 @@ export function ProductList({ rows, selected, onSelect, onBulk, busy }: Props) {
                 title={`Archive ${pluralise(chosen.length, "product")}?`}
                 description="They leave the shop but keep their stock and order history."
                 action="Archive"
-                onConfirm={() => onBulk("archived")}
+                onConfirm={() => onBulk("archived", chosen)}
               />
             </DropdownMenuContent>
           </DropdownMenu>

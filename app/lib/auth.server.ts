@@ -35,11 +35,16 @@ export const sessionMiddleware: MiddlewareFunction<Response> = async ({ request,
   return response;
 };
 
-/** Only allow same-site relative paths, so a crafted link cannot redirect elsewhere. */
+/**
+ * Only allow same-site relative paths, so a crafted link cannot redirect elsewhere. The value is read the way a browser
+ * reads it, which ignores tabs and line breaks and takes a backslash for a slash.
+ */
 export function safeRedirectPath(value: FormDataEntryValue | string | null, fallback: string): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\"))
-    return fallback;
-  return value;
+  const site = "https://site.invalid";
+  if (typeof value !== "string" || !value.startsWith("/") || !URL.canParse(value, site)) return fallback;
+  const url = new URL(value, site);
+  if (url.origin !== site || url.pathname.startsWith("//")) return fallback;
+  return url.pathname + url.search + url.hash;
 }
 
 export const requireUserMiddleware: MiddlewareFunction<Response> = ({ request, context }) => {

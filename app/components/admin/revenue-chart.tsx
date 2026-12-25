@@ -15,12 +15,21 @@ const dayLabel = (date: string) =>
 const axisLabel = (cents: number) => (cents >= 100_000 ? `R${+(cents / 100_000).toFixed(1)}k` : `R${cents / 100}`);
 
 export default function RevenueChart({ data }: { data: DailyRevenue[] }) {
+  // Without any sales the scale would run from nothing to four cents.
+  const top = data.some((day) => day.revenue_cents > 0) ? "auto" : 100_00;
   return (
     <ChartContainer config={config} className="aspect-auto h-56 w-full sm:h-64">
       <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} accessibilityLayer>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="date" tickFormatter={dayLabel} tickLine={false} axisLine={false} minTickGap={24} />
-        <YAxis tickFormatter={axisLabel} tickLine={false} axisLine={false} width={46} allowDecimals={false} />
+        <YAxis
+          domain={[0, top]}
+          tickFormatter={axisLabel}
+          tickLine={false}
+          axisLine={false}
+          width={46}
+          allowDecimals={false}
+        />
         <ChartTooltip
           content={({ active, payload }) => {
             const day = payload?.[0]?.payload as DailyRevenue | undefined;

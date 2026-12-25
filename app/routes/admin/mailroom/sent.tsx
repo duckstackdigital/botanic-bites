@@ -14,6 +14,7 @@ import { cloudflareContext, sessionContext } from "~/lib/context.server";
 import { flushOutbox } from "~/lib/email/outbox.server";
 import { formatDateTime } from "~/lib/format";
 import { parseForm } from "~/lib/forms.server";
+import { leaveMissingPage, pageNumber } from "~/lib/paging.server";
 import { createServiceClient, must } from "~/lib/supabase.server";
 import type { Route } from "./+types/sent";
 
@@ -28,7 +29,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
   const wanted = url.searchParams.get("status") ?? "all";
   const status = STATUSES.includes(wanted) ? wanted : "all";
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageNumber(url);
   const search = (url.searchParams.get("q") ?? "").replace(/[%*\\]/g, " ").trim();
   // A row being sent right now still counts as waiting.
   const group = (value: string) => (value === "queued" ? ["queued", "sending"] : [value]);
@@ -52,6 +53,7 @@ export async function loader({ url, context }: Route.LoaderArgs) {
     query,
     db.from("email_outbox").select("id", { count: "exact", head: true }).eq("status", "failed"),
   ]);
+  leaveMissingPage(url, result.error);
   return {
     page,
     status,

@@ -115,7 +115,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent"));
   const row = await findCampaign(db, params.id);
-  const fail = (error: string) => data({ error } satisfies EditorResult, { status: 400 });
+  const fail = (error: string, count?: number) => data<EditorResult>({ error, count }, { status: 400 });
   const done = (message: string, saved = false) => ({ message, saved }) satisfies EditorResult;
 
   /** Moves the campaign on only if nobody else has changed its state meanwhile. */
@@ -194,9 +194,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   }
   if (intent === "send") {
     const count = await countAudience(db, draft);
-    if (count === 0) return fail("Nobody is in this audience yet.");
+    if (count === 0) return fail("Nobody is in this audience yet.", count);
     if (count !== Number(form.get("expected"))) {
-      return fail(`The audience is now ${pluralise(count, "person", "people")}. Check it and send again.`);
+      return fail(`The audience is now ${pluralise(count, "person", "people")}. Check it and send again.`, count);
     }
     const queued = must(await db.rpc("start_campaign", { p_campaign_id: row.id }));
     ctx.waitUntil(sendCampaignBatches(env));

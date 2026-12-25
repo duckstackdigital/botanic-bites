@@ -1,5 +1,4 @@
 import { PackageOpen } from "lucide-react";
-import { redirect } from "react-router";
 import { DataList } from "~/components/admin/data-list";
 import { EmptyList } from "~/components/admin/empty-list";
 import { ListToolbar } from "~/components/admin/list-toolbar";
@@ -9,6 +8,7 @@ import { Pager } from "~/components/admin/pager";
 import { OrderBadges, StatusBadge } from "~/components/admin/status-badge";
 import { sessionContext } from "~/lib/context.server";
 import { formatDate, formatMoney, pluralise } from "~/lib/format";
+import { leaveMissingPage, pageNumber } from "~/lib/paging.server";
 import type { Route } from "./+types/orders";
 
 const PAGE_SIZE = 25;
@@ -29,7 +29,7 @@ export function meta() {
 export async function loader({ context, url }: Route.LoaderArgs) {
   const { db } = context.get(sessionContext);
   const tab = TABS.find((t) => t.value === url.searchParams.get("status")) ?? TABS[0];
-  const page = Math.max(1, Math.floor(Number(url.searchParams.get("page"))) || 1);
+  const page = pageNumber(url);
   const search = url.searchParams.get("q")?.trim() ?? "";
   const prefix = await getOrderPrefix(db);
 
@@ -57,11 +57,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   const { data, count, error } = await query
     .order("created_at", { ascending: tab.value === "to_pack" })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  // A page past the end happens after orders move to another tab.
-  if (error?.code === "PGRST103") {
-    url.searchParams.delete("page");
-    throw redirect(`/admin/orders?${url.searchParams}`);
-  }
+  leaveMissingPage(url, error);
   if (error) throw new Error(error.message);
 
   return { orders: data, total: count ?? 0, page, prefix, tab: tab.value, search };
